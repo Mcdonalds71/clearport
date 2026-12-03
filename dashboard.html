@@ -2,313 +2,220 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>Pre-Arrival Audit Workspace · Clearport</title>
-  <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="assets/editorial.css">
-  <link rel="stylesheet" href="assets/audit.css">
+  <title>Shipment workspace · Clearport</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23181b19'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif' font-size='38'>C.</text></svg>">
+  <link rel="stylesheet" href="assets/editorial.css?v=8">
 </head>
-<body class="ws-body">
-  <div class="ws-shell">
-    <!-- Left Architectural Navigation Rail -->
-    <aside class="ws-rail" aria-label="Workspace navigation">
-      <div class="ws-rail-top">
-        <a class="brand" href="index.html">Clearport<span>.</span></a>
-        <p class="ws-desk-meta" id="railDeskName">Pre-arrival clearing desk</p>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
 
-        <nav class="ws-nav" id="railNav">
-          <button type="button" data-view="overview" aria-current="page">
-            <span>Overview</span>
-            <span class="ws-nav-badge" id="badgeTotal">0</span>
-          </button>
-          <button type="button" data-view="queue">
-            <span>Shipment queue</span>
-            <span class="ws-nav-badge" id="badgeReview">0</span>
-          </button>
-          <button type="button" data-view="audit">
-            <span>New AI audit</span>
-            <span class="ws-nav-badge">+</span>
-          </button>
-          <button type="button" data-view="compliance">
-            <span>Tariff &amp; permits</span>
-            <span class="ws-nav-badge" id="badgeCompliance">0</span>
-          </button>
-        </nav>
-      </div>
+  <header id="siteHeader">
+    <nav aria-label="Main">
+      <a href="index.html#specimen">Product</a>
+      <a href="dashboard.html?case=CP-8849">Case files</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="about.html">Company</a>
+    </nav>
+    <a class="brand" href="index.html">Clearport<span>.</span></a>
+    <nav aria-label="Workspace" id="workspaceNav">
+      <a href="login.html" id="navSignIn">Sign in</a>
+      <a class="navcta" href="signup.html" id="navGetStarted">Get started ↗</a>
+      <button id="logout" class="outline" style="padding:10px 16px;font-size:13px;" hidden>Sign out</button>
+    </nav>
+  </header>
 
-      <div class="ws-rail-foot">
-        <div class="ws-status-pill" id="railStatus">
-          <i></i>
-          <span id="railStatusText">Workspace active</span>
+  <main id="main">
+    <div class="desk">
+      <div class="desk-head">
+        <div>
+          <p class="kicker" id="deskKicker">Pre-arrival review</p>
+          <h1>Shipment desk</h1>
         </div>
-        <div class="ws-rail-actions">
-          <a class="button outline" href="index.html">← Back to site</a>
-          <button type="button" class="outline" id="signOutBtn" hidden>Sign out</button>
-          <a class="button" href="signup.html" id="createDeskLink" hidden>Create workspace ↗</a>
+        <div class="actions">
+          <button id="exportCsv" class="outline" type="button">Export CSV ↓</button>
+          <a class="button" href="signup.html" id="publicCreateCta" hidden>Create workspace to add shipments ↗</a>
+          <button id="new" hidden>New shipment +</button>
         </div>
       </div>
-    </aside>
 
-    <!-- Main Workspace Area -->
-    <div class="ws-main">
-      <header class="ws-topbar">
-        <div class="ws-topbar-left">
-          <div>
-            <p class="kicker" id="topKicker">Pre-arrival review</p>
-            <h1 id="topTitle">Overview</h1>
-          </div>
-        </div>
-        <div class="ws-topbar-actions">
-          <button type="button" class="outline" id="exportCsvBtn">Export CSV ↓</button>
-          <button type="button" class="btn-primary" id="quickNewBtn">New AI audit +</button>
-        </div>
-      </header>
+      <div class="totals" id="totals"></div>
 
-      <nav class="ws-mobile-nav" id="mobileNav" aria-label="Workspace sections">
-        <button type="button" data-view="overview" aria-current="page">Overview</button>
-        <button type="button" data-view="queue">Shipment queue</button>
-        <button type="button" data-view="audit">New AI audit</button>
-        <button type="button" data-view="compliance">Tariff &amp; permits</button>
-      </nav>
+      <div class="workgrid">
+        <section class="queue">
+          <h2>Shipments</h2>
+          <label class="field">Find a shipment
+            <input id="search" type="search" placeholder="Search cargo, port or reference">
+          </label>
+          <label class="field">Status
+            <select id="filter">
+              <option>All shipments</option>
+              <option>Needs review</option>
+              <option>Reviewed</option>
+              <option>Matched</option>
+            </select>
+          </label>
+          <div id="rows"></div>
+        </section>
 
-      <div class="demo-banner" id="demoBanner" hidden>
-        <span><strong>Sample demo workspace</strong> — Showing illustrative fictional consignments. Sign up to open your own private, empty workspace.</span>
-        <a href="signup.html">Create private workspace ↗</a>
+        <section class="inspector" aria-label="Shipment detail" id="detail"></section>
       </div>
 
-      <main id="main" class="ws-content">
-        <!-- VIEW 1: OVERVIEW -->
-        <section id="view-overview" class="ws-view">
-          <div class="kpi-grid" id="kpiGrid"></div>
-
-          <div id="overviewEmpty" class="empty-state" hidden>
-            <p class="kicker">Private workspace ready</p>
-            <h2>Your clearing desk is clean.</h2>
-            <p>Upload a commercial invoice, packing list, or bill of lading for instant AI extraction—or manually enter your first pre-arrival consignment to compare weights, HS codes, and duty exposure.</p>
-            <div class="hero-actions" style="justify-content:center;">
-              <button type="button" class="btn-primary" id="emptyStartAuditBtn">Scan or add first consignment +</button>
-              <a class="button outline" href="dashboard.html?demo=1">Inspect sample consignments</a>
-            </div>
-          </div>
-
-          <div id="overviewData">
-            <div class="analytics-grid">
-              <div class="ws-panel">
-                <div class="ws-panel-head">
-                  <div>
-                    <p class="kicker">Risk quantification</p>
-                    <h2>Exposure by consignment</h2>
-                  </div>
-                  <span class="badge-neutral">USD</span>
-                </div>
-                <div class="bar-chart" id="exposureChart"></div>
-              </div>
-
-              <div class="ws-panel">
-                <div class="ws-panel-head">
-                  <div>
-                    <p class="kicker">Audit telemetry</p>
-                    <h2>Finding breakdown</h2>
-                  </div>
-                </div>
-                <div class="breakdown-list" id="breakdownList"></div>
-              </div>
-            </div>
-
-            <div class="ws-panel">
-              <div class="ws-panel-head">
-                <div>
-                  <p class="kicker">Active register</p>
-                  <h2>Recent consignments</h2>
-                </div>
-                <button type="button" class="outline" id="viewAllQueueBtn">Open split inspector →</button>
-              </div>
-              <div class="table-wrap">
-                <table class="ws-table">
-                  <thead>
-                    <tr>
-                      <th>Case</th>
-                      <th>Cargo &amp; Importer</th>
-                      <th>Terminal</th>
-                      <th>Weight Variance</th>
-                      <th>Est. Exposure</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody id="overviewTableBody"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 2: SHIPMENT QUEUE & SPLIT INSPECTOR -->
-        <section id="view-queue" class="ws-view" hidden>
-          <div class="workgrid">
-            <div class="queue-panel">
-              <p class="kicker">Consignments</p>
-              <h2 style="font-size:28px;margin:6px 0 14px;">Audit queue</h2>
-              <div class="queue-filters">
-                <input id="queueSearch" type="search" placeholder="Search cargo, port, Form M or B/L">
-                <select id="queueFilter" aria-label="Filter by status">
-                  <option value="ALL">All statuses</option>
-                  <option value="Needs review">Needs review</option>
-                  <option value="Reviewed">Reviewed</option>
-                  <option value="Matched">Matched</option>
-                </select>
-              </div>
-              <div id="queueRows"></div>
-            </div>
-
-            <div class="inspector-panel" id="inspectorPanel" aria-label="Shipment detail"></div>
-          </div>
-        </section>
-
-        <!-- VIEW 3: NEW AI DOCUMENT AUDIT -->
-        <section id="view-audit" class="ws-view" hidden>
-          <div class="audit-split">
-            <div class="ws-panel">
-              <p class="kicker">Step 01 · AI Vision Extraction</p>
-              <h2 style="font-size:32px;margin:8px 0 14px;">Scan cargo document</h2>
-              <p style="font-size:14px;color:var(--ink-soft);margin:0 0 18px;">Drop a commercial invoice, packing list, bill of lading, or Form M scan (PNG, JPG, WebP, or PDF). Clearport extracts the fields directly into the reconciliation form.</p>
-
-              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload cargo document for AI extraction">
-                <p class="kicker">Drop file or click to select</p>
-                <h3>Invoice, B/L or Packing List</h3>
-                <p>Supports PNG, JPG, WebP, PDF · Max 6 MB</p>
-                <span class="button outline">Choose document</span>
-                <input type="file" id="docFileInput" accept="image/*,application/pdf" hidden>
-              </div>
-
-              <label class="field-label" style="margin-top:16px;">
-                Optional clearing notes (or paste invoice text to parse)
-                <textarea id="aiTextNote" rows="3" placeholder="e.g. Tin Can Island consignment, 42 steel coils, packing list 81,200 kg vs B/L 84,600 kg, Form M MF2026..."></textarea>
-              </label>
-
-              <div class="ws-actions">
-                <button type="button" class="btn-primary" id="runAiScanBtn">Run AI extraction ↗</button>
-                <span id="selectedFileLabel" style="font-family:var(--mono);font-size:12px;color:var(--ink-muted);">No file attached</span>
-              </div>
-
-              <div id="aiResultBox" class="ai-result-box" hidden></div>
-            </div>
-
-            <div class="ws-panel">
-              <p class="kicker">Step 02 · Cross-Check &amp; Save</p>
-              <h2 style="font-size:32px;margin:8px 0 14px;">Consignment details</h2>
-
-              <form id="shipmentForm">
-                <label class="field-label">Cargo description *
-                  <input type="text" name="cargo" required maxlength="100" placeholder="e.g. Cold-rolled steel coils">
-                </label>
-
-                <div class="form-grid-2">
-                  <label class="field-label">Port / Terminal *
-                    <input type="text" name="port" required maxlength="80" placeholder="Tin Can Island, Apapa, Onne, MMIA">
-                  </label>
-                  <label class="field-label">Importer / Consignee
-                    <input type="text" name="importer" maxlength="120" placeholder="Company name">
-                  </label>
-                </div>
-
-                <div class="form-grid-2">
-                  <label class="field-label">Form M reference
-                    <input type="text" name="form_m" maxlength="60" placeholder="MF202600...">
-                  </label>
-                  <label class="field-label">Bill of lading / AWB
-                    <input type="text" name="bl_number" maxlength="60" placeholder="MSCU... / AWB-...">
-                  </label>
-                </div>
-
-                <div class="form-grid-2">
-                  <label class="field-label">Packing list weight (kg) *
-                    <input type="number" name="packing_kg" required min="0.01" step="0.01" placeholder="81200">
-                  </label>
-                  <label class="field-label">Bill of lading weight (kg) *
-                    <input type="number" name="bill_kg" required min="0.01" step="0.01" placeholder="84600">
-                  </label>
-                </div>
-
-                <div class="form-grid-2">
-                  <label class="field-label">Declared 10-digit HS code
-                    <input type="text" name="declared_hs" maxlength="30" placeholder="7209.25.00.00">
-                  </label>
-                  <label class="field-label">Reviewed 10-digit HS code
-                    <input type="text" name="verified_hs" maxlength="30" placeholder="7209.17.00.00">
-                  </label>
-                </div>
-
-                <div class="form-grid-2">
-                  <label class="field-label">FOB value (USD)
-                    <input type="number" name="fob_usd" min="0" step="0.01" placeholder="196000">
-                  </label>
-                  <label class="field-label">CIF value (USD)
-                    <input type="number" name="cif_usd" min="0" step="0.01" placeholder="212000">
-                  </label>
-                </div>
-
-                <div class="form-grid-2">
-                  <label class="field-label">Declared duty (%)
-                    <input type="number" name="duty_before" min="0" max="100" step="0.1" placeholder="10">
-                  </label>
-                  <label class="field-label">Reviewed duty (%)
-                    <input type="number" name="duty_after" min="0" max="100" step="0.1" placeholder="5">
-                  </label>
-                </div>
-
-                <div class="form-grid-2">
-                  <label class="field-label">Est. delay risk (days)
-                    <input type="number" name="delay_days" min="0" step="1" placeholder="2">
-                  </label>
-                  <label class="field-label">Daily demurrage (USD)
-                    <input type="number" name="daily_demurrage" min="0" step="1" value="250">
-                  </label>
-                </div>
-
-                <label class="field-label">SONCAP / NAFDAC / Mill Certificate status
-                  <input type="text" name="permit" maxlength="160" placeholder="e.g. SONCAP PC pending or NAFDAC CRIA verified">
-                </label>
-
-                <label class="field-label">Reviewer note
-                  <textarea name="note" rows="2" maxlength="1000" placeholder="Document findings or amendment instructions..."></textarea>
-                </label>
-
-                <p class="form-status" id="shipmentFormStatus" role="alert"></p>
-
-                <div class="ws-actions" style="margin-top:14px;">
-                  <button type="submit" class="btn-primary">Save &amp; run audit ↗</button>
-                  <button type="reset" class="outline">Clear form</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 4: TARIFF & PERMITS COMPLIANCE -->
-        <section id="view-compliance" class="ws-view" hidden>
-          <div class="ws-panel">
-            <div class="ws-panel-head">
-              <div>
-                <p class="kicker">ECOWAS CET &amp; Regulatory Readiness</p>
-                <h2>Tariff &amp; permit register</h2>
-              </div>
-              <button type="button" class="outline" id="complianceCsvBtn">Download register CSV ↓</button>
-            </div>
-            <div id="complianceWrap"></div>
-          </div>
-        </section>
-      </main>
+      <p class="note" id="message" role="status"></p>
     </div>
-  </div>
 
-  <div class="ws-toast" id="wsToast" role="status" hidden></div>
+    <dialog id="formbox">
+      <form id="shipmentForm">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+          <p class="kicker" style="margin:0;">Document comparison</p>
+          <button type="button" id="prefillBtn" class="outline" style="padding:6px 12px;font-size:12px;">Fill sample entry</button>
+        </div>
+        <h2>New shipment</h2>
+        <div class="ai-scan-box">
+          <p class="kicker" style="margin:0;">AI Vision OCR · Optional</p>
+          <p>Upload a commercial invoice, packing list, or bill of lading (PNG, JPG, PDF) to extract fields automatically.</p>
+          <div class="ai-scan-row">
+            <input type="file" id="aiDocFile" accept="image/*,application/pdf" aria-label="Upload cargo document for AI extraction">
+            <button type="button" id="aiScanBtn" class="outline" style="padding:9px 14px;font-size:12.5px;">Scan with AI ↗</button>
+          </div>
+          <p class="ai-scan-status" id="aiScanStatus" role="status"></p>
+        </div>
+        <label>Cargo description
+          <input name="cargo" required maxlength="80">
+        </label>
+        <label>Port or terminal
+          <input name="port" required maxlength="80">
+        </label>
+        <label>Packing list gross weight (kg)
+          <input type="number" name="packing" required min="0.01" max="999999999" step=".01">
+        </label>
+        <label>Bill of lading gross weight (kg)
+          <input type="number" name="bill" required min="0.01" max="999999999" step=".01">
+        </label>
 
-  <script src="assets/config.js"></script>
-  <script src="assets/backend.js"></script>
+        <details>
+          <summary>Customs references &amp; valuation</summary>
+          <label>Importer
+            <input name="importer" maxlength="160">
+          </label>
+          <label>CAC RC number
+            <input name="rc" maxlength="160">
+          </label>
+          <label>Form M reference
+            <input name="formM" maxlength="160">
+          </label>
+          <label>Bill of lading reference
+            <input name="bl" maxlength="160">
+          </label>
+          <label>Declared ten-digit HS code
+            <input name="declared" maxlength="160" placeholder="e.g. 7209.25.00.00">
+          </label>
+          <label>Reviewed ten-digit HS code
+            <input name="verified" maxlength="160" placeholder="e.g. 7209.17.00.00">
+          </label>
+          <label>FOB value (USD)
+            <input name="fob" type="number" min="0" step=".01">
+          </label>
+          <label>CIF value (USD)
+            <input name="cif" type="number" min="0" step=".01">
+          </label>
+          <label>Declared duty (%)
+            <input name="before" type="number" min="0" step=".01">
+          </label>
+          <label>Reviewed duty (%)
+            <input name="after" type="number" min="0" step=".01">
+          </label>
+          <label>Potential days of delay
+            <input name="days" type="number" min="0" step=".01">
+          </label>
+          <label>Daily demurrage (USD)
+            <input name="daily" type="number" min="0" step=".01">
+          </label>
+          <label>SONCAP / NAFDAC permit reference
+            <input name="permit" maxlength="160">
+          </label>
+        </details>
+
+        <p id="formError" role="alert" class="flag"></p>
+        <div class="actions">
+          <button type="submit">Compare documents</button>
+          <button class="outline" type="button" id="cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <section class="footer-hero-banner" aria-label="Get started with Clearport">
+      <img loading="lazy" src="assets/img/apapa-berth.jpg" alt="Container terminal quayside at Apapa">
+      <div class="footer-hero-content">
+        <div>
+          <p class="kicker">For clearing teams &amp; importers</p>
+          <h2>Bring your paperwork<br>into <i>one workspace.</i></h2>
+          <p>Provision a private desk for your clearing agency or inspect our annotated pre-arrival case files.</p>
+        </div>
+        <div class="actions">
+          <a class="button white" href="signup.html">Create workspace ↗</a>
+          <a class="button ghost-light" href="dashboard.html?case=CP-8849">Explore case files ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-top">
+      <div>
+        <a class="brand" href="index.html">Clearport<span>.</span></a>
+        <p class="footer-meta">
+          <strong>Clearport Technologies Limited (CAC RC 1984712)</strong><br>
+          Built in Nigeria · Expanding across Africa &amp; Europe.<br>
+          24 Creek Road, Apapa Maritime District, Lagos<br>
+          Plot 14, Adeola Odeku Street, Victoria Island, Lagos, Nigeria
+        </p>
+      </div>
+      <div>
+        <p class="footer-col-title">Workspace</p>
+        <div class="footer-links">
+          <a href="index.html#specimen">Interactive specimen</a>
+          <a href="dashboard.html?case=CP-8849">Public case files</a>
+          <a href="signup.html">Create a desk</a>
+          <a href="login.html">Sign in</a>
+        </div>
+      </div>
+      <div>
+        <p class="footer-col-title">Company &amp; Trust</p>
+        <div class="footer-links">
+          <a href="pricing.html">Commercial pricing ($)</a>
+          <a href="about.html">About &amp; leadership</a>
+          <a href="security.html">Azure cloud &amp; security</a>
+          <a href="legal.html">Privacy &amp; terms (NDPA)</a>
+        </div>
+      </div>
+      <div>
+        <p class="footer-col-title">Clearing Desk Contact</p>
+        <div class="footer-links">
+          <a href="tel:+23417008420">+234 1 700 8420</a>
+          <a href="mailto:desk@clearport.ai">desk@clearport.ai</a>
+        </div>
+        <div class="footer-social-icons" aria-label="Clearport social media">
+          <a href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="Clearport on LinkedIn">
+            <svg viewBox="0 0 24 24"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>
+          </a>
+          <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="Clearport on X">
+            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          </a>
+          <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Clearport on Facebook">
+            <svg viewBox="0 0 24 24"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Clearport Technologies Limited. Designed for NDPA 2023 alignment.</span>
+      <span>Architected for Microsoft Azure AI Document Intelligence, Azure OpenAI &amp; AKS</span>
+    </div>
+  </footer>
+
   <script src="assets/desk.js"></script>
+  <script src="assets/motion.js?v=8"></script>
 </body>
 </html>
