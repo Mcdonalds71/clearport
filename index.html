@@ -6,7 +6,10 @@
   <meta name="theme-color" content="#ffffff">
   <title>Pre-arrival document review &amp; PAAR audit · Clearport</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23181b19'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif' font-size='38'>C.</text></svg>">
-  <link rel="stylesheet" href="assets/editorial.css?v=8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/editorial.css?v=9">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -30,11 +33,36 @@
     <section class="hero">
       <img fetchpriority="high" src="assets/img/hero-ship.jpg" alt="Container ship alongside a line of port cranes">
       <div class="hero-copy">
-        <h1>Audit cargo docs<br><i>before the berth.</i></h1>
-        <p>Clearport is an AI document audit workspace. Upload commercial invoices, packing lists, bills of lading, and Form M to flag weight mismatches and ten-digit ECOWAS CET tariff discrepancies before arrival.</p>
-        <div class="actions">
-          <a class="button white" href="signup.html">Get started <span>↗</span></a>
-          <a class="button ghost-light" href="dashboard.html?case=CP-8849">Explore the audit desk <span>↗</span></a>
+        <div class="hero-copy-row">
+          <div>
+            <h1>Audit cargo docs<br><i>before the berth.</i></h1>
+            <p>Clearport is an AI document audit workspace. Upload commercial invoices, packing lists, bills of lading, and Form M to flag weight mismatches and ten-digit ECOWAS CET tariff discrepancies before arrival.</p>
+            <div class="actions">
+              <a class="button white" href="signup.html">Get started <span>↗</span></a>
+              <a class="button ghost-light" href="dashboard.html?case=CP-8849">Explore the audit desk <span>↗</span></a>
+            </div>
+          </div>
+
+          <aside class="hero-telemetry" aria-label="Clearport AI engine overview">
+            <div class="hero-telemetry-top">
+              <span>Clearport AI Engine</span>
+              <span class="live-pulse">Active MVP</span>
+            </div>
+            <div class="hero-telemetry-grid">
+              <div>
+                <strong>&lt; 45s</strong>
+                <span>Vision OCR audit</span>
+              </div>
+              <div>
+                <strong>4 docs</strong>
+                <span>Cross-checked</span>
+              </div>
+              <div>
+                <strong>5,842</strong>
+                <span>CET HS codes</span>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
     </section>
@@ -103,6 +131,23 @@
               <div>
                 <small>Reviewed ECOWAS CET code</small>
                 <strong id="specVerifiedHs" style="font-size:21px;">7209.17.00.00 · 5%</strong>
+              </div>
+            </div>
+
+            <div class="weight-meter" aria-label="Proportional weight variance comparison">
+              <div class="weight-meter-head">
+                <span>AI Weight Variance Check</span>
+                <span id="specVarLabel" style="color:#9a5412;">+3,400 kg mismatch</span>
+              </div>
+              <div class="weight-meter-row">
+                <span>Packing list</span>
+                <div class="weight-meter-track"><div class="weight-meter-fill" id="specPackBar" style="width:96%;"></div></div>
+                <span class="weight-meter-val" id="specPackVal">81,200 kg</span>
+              </div>
+              <div class="weight-meter-row">
+                <span>Bill of lading</span>
+                <div class="weight-meter-track"><div class="weight-meter-fill warn" id="specBillBar" style="width:100%;"></div></div>
+                <span class="weight-meter-val" id="specBillVal">84,600 kg</span>
               </div>
             </div>
 
@@ -222,6 +267,7 @@
           <div class="bento-bottom-copy">
             <h3>Pre-arrival manifest &amp; bill of lading window.</h3>
             <p>Audit master bills of lading, commercial invoices, and Form M declarations while the vessel is still underway in the Gulf of Guinea.</p>
+            <span class="bento-ai-pill ok"><i></i>Clearport OCR · 4 Source Docs Linked</span>
           </div>
         </article>
 
@@ -235,6 +281,7 @@
           <div class="bento-bottom-copy">
             <h3>Gross weight &amp; seal reconciliation.</h3>
             <p>Catch container tare and packing-list weight variances before terminal gate examination.</p>
+            <span class="bento-ai-pill"><i></i>Weight Engine · +3,400 kg Flagged</span>
           </div>
         </article>
 
@@ -248,6 +295,7 @@
           <div class="bento-bottom-copy">
             <h3>Off-dock &amp; air cargo release.</h3>
             <p>SONCAP, NAFDAC, and CRIA certificate verification before bonded transfer.</p>
+            <span class="bento-ai-pill ok"><i></i>Permit Check · SONCAP / NAFDAC</span>
           </div>
         </article>
 
@@ -261,6 +309,7 @@
           <div class="bento-bottom-copy">
             <h3>Palletized &amp; industrial machinery lines.</h3>
             <p>Reconciles up to 250 commercial invoice lines against ten-digit ECOWAS CET headings.</p>
+            <span class="bento-ai-pill ok"><i></i>Tariff Diff · 250 Invoice Lines</span>
           </div>
         </article>
 
@@ -704,6 +753,25 @@
         saved.textContent = s.saved;
         time.textContent = s.time;
         deskLink.href = 'dashboard.html?case=' + currentId;
+
+        const packNum = parseFloat((isResolved ? s.bill : s.packing).replace(/[^0-9.]/g, '')) || 0;
+        const billNum = parseFloat(s.bill.replace(/[^0-9.]/g, '')) || 0;
+        const maxNum = Math.max(packNum, billNum, 1);
+        const diffNum = Math.abs(billNum - packNum);
+        const packBar = document.getElementById('specPackBar');
+        const billBar = document.getElementById('specBillBar');
+        const packVal = document.getElementById('specPackVal');
+        const billVal = document.getElementById('specBillVal');
+        const varLabel = document.getElementById('specVarLabel');
+        if (packBar && billBar) {
+          packBar.style.width = Math.round((packNum / maxNum) * 100) + '%';
+          billBar.style.width = Math.round((billNum / maxNum) * 100) + '%';
+          billBar.className = 'weight-meter-fill ' + (diffNum > 0 ? 'warn' : 'ok');
+          packVal.textContent = isResolved ? s.bill : s.packing;
+          billVal.textContent = s.bill;
+          varLabel.textContent = diffNum > 0 ? '+' + diffNum.toLocaleString('en-US') + ' kg mismatch' : '0 kg · Weights aligned';
+          varLabel.style.color = diffNum > 0 ? '#9a5412' : '#1c6248';
+        }
 
         if (isResolved) {
           statusTag.textContent = 'Reviewed · Ready for PAAR filing';

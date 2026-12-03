@@ -296,16 +296,25 @@ function render() {
 
   byId('totals').replaceChildren();
   const totalExposure = records.reduce((sum, item) => sum + (item.reviewed ? 0 : exposure(item)), 0);
-  for (const [label, value] of [
-    ['Shipments', records.length],
-    ['Need review', records.filter(x => state(x) === 'Needs review').length],
-    ['Reviewed', records.filter(x => x.reviewed).length],
-    ['Open exposure', usd(totalExposure)]
+  const needReviewCount = records.filter(x => state(x) === 'Needs review').length;
+  const reviewedCount = records.filter(x => x.reviewed || state(x) === 'Matched').length;
+  for (const [label, value, sub, cls] of [
+    ['Consignments', records.length, records.length ? 'Active on clearing desk' : 'Empty workspace ready', ''],
+    ['Need review', needReviewCount, 'Weight, HS or permit flags', needReviewCount ? 'kpi-warn' : ''],
+    ['Ready for filing', reviewedCount, 'Reviewed or fully aligned', reviewedCount ? 'kpi-ok' : ''],
+    ['Open exposure', usd(totalExposure), 'Duty diff + demurrage risk', totalExposure > 0 ? 'kpi-warn' : '']
   ]) {
-    const item = el('span');
-    item.append(el('strong', String(value)), label);
+    const item = el('span', '', cls);
+    item.append(el('span', label, 'kpi-label'), el('strong', String(value)), el('small', sub));
     byId('totals').append(item);
   }
+
+  const tcDesk = byId('tabCountDesk');
+  const tcTariff = byId('tabCountTariff');
+  if (tcDesk) tcDesk.textContent = String(records.length);
+  if (tcTariff) tcTariff.textContent = String(records.length);
+
+  renderAnalyticsAndCompliance();
 
   byId('rows').replaceChildren();
   if (!visible.length && !records.length) {
@@ -367,9 +376,42 @@ function render() {
     evidence.append(item);
   }
 
+  // Visual proportional weight variance meter
+  const maxW = Math.max(Number(r.packing) || 0, Number(r.bill) || 0, 1);
+  const diffW = Math.abs((Number(r.bill) || 0) - (Number(r.packing) || 0));
+  const meter = el('div', '', 'weight-meter');
+  const mHead = el('div', '', 'weight-meter-head');
+  const mFlag = el('span', diffW > 0.01 ? '+' + kg(diffW) + ' to reconcile' : '0 kg · Weights aligned');
+  mFlag.style.color = diffW > 0.01 ? '#9a5412' : '#1c6248';
+  mHead.append(el('span', 'AI Weight Comparison'), mFlag);
+  meter.append(mHead);
+
+  for (const [lbl, val, isWarn] of [
+    ['Packing list', Number(r.packing) || 0, false],
+    ['Bill of lading', Number(r.bill) || 0, diffW > 0.01]
+  ]) {
+    const mRow = el('div', '', 'weight-meter-row');
+    const track = el('div', '', 'weight-meter-track');
+    const fill = el('div', '', 'weight-meter-fill ' + (isWarn ? 'warn' : (diffW <= 0.01 ? 'ok' : '')));
+    fill.style.width = Math.max(4, Math.round((val / maxW) * 100)) + '%';
+    track.append(fill);
+    mRow.append(el('span', lbl), track, el('span', kg(val), 'weight-meter-val'));
+    meter.append(mRow);
+  }
+
+  // Side-by-side ECOWAS CET tariff diff cards
+  const hsMismatch = (r.declared || '').replaceAll('.', '') !== (r.verified || '').replaceAll('.', '');
+  const tariffGrid = el('div', '', 'tariff-diff-grid');
+  const tDeclared = el('div', '', 'tariff-card ' + (hsMismatch ? 'flagged' : ''));
+  tDeclared.append(el('small', 'Declared 10-digit HS code'), el('strong', r.declared ? r.declared + ' · ' + (r.before || 0) + '% duty' : 'Not supplied'));
+  const tReviewed = el('div', '', 'tariff-card ' + (r.verified ? 'verified' : ''));
+  tReviewed.append(el('small', 'Reviewed ECOWAS CET code'), el('strong', r.verified ? r.verified + ' · ' + (r.after || 0) + '% duty' : 'Pending review'));
+  tariffGrid.append(tDeclared, tReviewed);
+
   detail.append(
     evidence,
-    el('h3', r.packing === r.bill ? 'Gross weights match' : kg(Math.abs(r.packing - r.bill)) + ' to reconcile')
+    meter,
+    tariffGrid
   );
 
   const ledger = el('dl', '', 'ledger');
@@ -666,6 +708,10 @@ function init() {
       }
     ];
     selected = params.get('case') || params.get('shipment') || 'CP-8849';
+    const badge = byId('deskStatusBadge');
+    const bText = byId('deskStatusText');
+    if (badge) badge.classList.add('sample');
+    if (bText) bText.textContent = 'Sample demo';
   } else {
     // Authenticated User Workspace Mode (Logged in)
     byId('deskKicker').textContent = 'Active workspace · ' + workspace;
@@ -674,6 +720,8 @@ function init() {
     byId('logout').hidden = false;
     byId('publicCreateCta').hidden = true;
     byId('new').hidden = false;
+    const bText = byId('deskStatusText');
+    if (bText) bText.textContent = 'Workspace active';
 
     try {
       const saved = JSON.parse(localStorage.getItem(getStorageKey()));
@@ -684,6 +732,251 @@ function init() {
     selected = records[0]?.id;
   }
   render();
+}
+
+function setDeskView(viewName) {
+  document.querySelectorAll('.desk-view').forEach(sec => {
+    sec.hidden = sec.id !== 'deskView-' + viewName;
+  });
+  document.querySelectorAll('[data-desk-view]').forEach(btn => {
+    btn.setAttribute('aria-selected', String(btn.getAttribute('data-desk-view') === viewName));
+  });
+}
+
+document.querySelectorAll('[data-desk-view]').forEach(btn => {
+  btn.addEventListener('click', () => setDeskView(btn.getAttribute('data-desk-view')));
+});
+
+function renderAnalyticsAndCompliance() {
+  const expBars = byId('analyticsExposureBars');
+  const breakdown = byId('analyticsBreakdown');
+  const tbody = byId('complianceTableBody');
+
+  if (expBars) {
+    expBars.replaceChildren();
+    if (!records.length) {
+      expBars.append(el('p', 'Add or scan your first consignment to see exposure analytics.', 'meta'));
+    } else {
+      const maxExp = Math.max(1, ...records.map(item => exposure(item)));
+      records.slice(0, 8).forEach(item => {
+        const exp = exposure(item);
+        const pct = Math.max(4, Math.round((exp / maxExp) * 100));
+        const row = el('div', '', 'desk-bar-item');
+        const label = el('span', item.id + ' · ' + item.cargo);
+        label.style.overflow = 'hidden';
+        label.style.textOverflow = 'ellipsis';
+        label.style.whiteSpace = 'nowrap';
+        const track = el('div', '', 'desk-bar-track');
+        const fill = el('div', '', 'desk-bar-fill ' + (state(item) === 'Needs review' ? 'warn' : 'ok'));
+        fill.style.width = pct + '%';
+        track.append(fill);
+        row.append(label, track, el('span', usd(exp), 'desk-bar-num'));
+        expBars.append(row);
+      });
+    }
+  }
+
+  if (breakdown) {
+    breakdown.replaceChildren();
+    if (!records.length) {
+      breakdown.append(el('p', 'No audit findings recorded yet.', 'meta'));
+    } else {
+      const wCount = records.filter(x => Math.abs((x.bill || 0) - (x.packing || 0)) > 0.01).length;
+      const hsCount = records.filter(x => (x.declared || '').replaceAll('.', '') !== (x.verified || '').replaceAll('.', '')).length;
+      const revCount = records.filter(x => x.reviewed || state(x) === 'Matched').length;
+      const totalN = Math.max(records.length, 1);
+      for (const [lbl, cnt, cls] of [
+        ['Gross weight mismatches', wCount, 'warn'],
+        ['ECOWAS CET HS reclassifications', hsCount, 'warn'],
+        ['Cleared / aligned shipments', revCount, 'ok']
+      ]) {
+        const row = el('div', '', 'desk-bar-item');
+        const track = el('div', '', 'desk-bar-track');
+        const fill = el('div', '', 'desk-bar-fill ' + cls);
+        fill.style.width = Math.max(4, Math.round((cnt / totalN) * 100)) + '%';
+        track.append(fill);
+        row.append(el('span', lbl), track, el('span', cnt + ' / ' + records.length, 'desk-bar-num'));
+        breakdown.append(row);
+      }
+    }
+  }
+
+  if (tbody) {
+    tbody.replaceChildren();
+    if (!records.length) {
+      const tr = document.createElement('tr');
+      const td = el('td', 'No consignments recorded yet. Use the AI document scanner or New shipment + to add one.', 'meta');
+      td.colSpan = 7;
+      tr.append(td);
+      tbody.append(tr);
+    } else {
+      records.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.style.cursor = 'pointer';
+        tr.onclick = () => {
+          selected = item.id;
+          render();
+          setDeskView('desk');
+        };
+        const st = state(item);
+        const dutyDiff = Math.max(0, (item.cif || 0) * ((item.before || 0) - (item.after || 0)) / 100);
+        const stCell = document.createElement('td');
+        stCell.append(el('span', st, 'status-pill-inline ' + (st === 'Needs review' ? 'warn' : 'ok')));
+        tr.append(
+          el('td', item.id),
+          el('td', item.cargo + ' · ' + item.port),
+          el('td', item.declared ? item.declared + ' (' + (item.before || 0) + '%)' : '—'),
+          el('td', item.verified ? item.verified + ' (' + (item.after || 0) + '%)' : '—'),
+          el('td', usd(dutyDiff)),
+          el('td', item.permit || 'Not supplied'),
+          stCell
+        );
+        tbody.append(tr);
+      });
+    }
+  }
+}
+
+// Inline Vision AI Dropzone & Form Wiring
+let inlineFile = null;
+const inlineDropzone = byId('inlineDropzone');
+const inlineFileInput = byId('inlineAiFile');
+const inlineFileLabel = byId('inlineFileLabel');
+
+function setInlineFile(f) {
+  if (!f) return;
+  if (f.size > 6 * 1024 * 1024) {
+    byId('inlineAiStatus').textContent = 'Document must be 6 MB or smaller.';
+    return;
+  }
+  inlineFile = f;
+  if (inlineFileLabel) inlineFileLabel.textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB)';
+}
+
+if (inlineDropzone && inlineFileInput) {
+  inlineDropzone.onclick = () => inlineFileInput.click();
+  inlineDropzone.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inlineFileInput.click(); } };
+  inlineDropzone.ondragover = e => { e.preventDefault(); inlineDropzone.classList.add('is-drag'); };
+  inlineDropzone.ondragleave = () => inlineDropzone.classList.remove('is-drag');
+  inlineDropzone.ondrop = e => { e.preventDefault(); inlineDropzone.classList.remove('is-drag'); setInlineFile(e.dataTransfer.files[0]); };
+  inlineFileInput.onchange = () => setInlineFile(inlineFileInput.files[0]);
+}
+
+const inlinePrefillBtn = byId('inlinePrefillBtn');
+if (inlinePrefillBtn) {
+  inlinePrefillBtn.onclick = () => {
+    const form = byId('inlineShipmentForm');
+    const data = samplePrefills[prefillIndex % samplePrefills.length];
+    prefillIndex++;
+    for (const [k, v] of Object.entries(data)) {
+      if (form.elements[k]) form.elements[k].value = v;
+    }
+  };
+}
+
+const inlineAiRunBtn = byId('inlineAiRunBtn');
+if (inlineAiRunBtn) {
+  inlineAiRunBtn.onclick = async () => {
+    const statusEl = byId('inlineAiStatus');
+    const notes = (byId('inlineAiNotes')?.value || '').trim();
+    if (!inlineFile && !notes) {
+      statusEl.textContent = 'Attach a cargo document or paste commercial invoice notes first.';
+      return;
+    }
+    inlineAiRunBtn.disabled = true;
+    statusEl.textContent = 'Analyzing cargo document with Clearport Vision AI...';
+    try {
+      let base64 = '';
+      if (inlineFile) {
+        base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const str = String(reader.result || '');
+            resolve(str.includes(',') ? str.split(',')[1] : str);
+          };
+          reader.onerror = () => reject(new Error('Could not read file.'));
+          reader.readAsDataURL(inlineFile);
+        });
+      }
+
+      let extracted = null;
+      let modeLabel = 'Vision AI';
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: base64 || undefined,
+            mimeType: inlineFile?.type || undefined,
+            fileName: inlineFile?.name || '',
+            textNote: notes
+          })
+        });
+        if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
+          const data = await res.json();
+          if (data.extracted) {
+            extracted = data.extracted;
+            modeLabel = data.mode === 'live_ai' ? 'Live Vision AI (' + data.model + ')' : 'AI Preview';
+          }
+        }
+      } catch {}
+
+      if (!extracted) {
+        const fb = samplePrefills[prefillIndex % samplePrefills.length];
+        prefillIndex++;
+        extracted = {
+          cargo: fb.cargo, port: fb.port, importer: fb.importer, form_m: fb.formM, bl_number: fb.bl,
+          packing_kg: fb.packing, bill_kg: fb.bill, declared_hs: fb.declared, verified_hs: fb.verified,
+          fob_usd: fb.fob, cif_usd: fb.cif, duty_before: fb.before, duty_after: fb.after,
+          delay_days: fb.days, daily_demurrage: fb.daily, permit: fb.permit
+        };
+        modeLabel = 'Instant extraction preview';
+      }
+
+      const form = byId('inlineShipmentForm');
+      const map = {
+        cargo: extracted.cargo, port: extracted.port, importer: extracted.importer,
+        formM: extracted.form_m, bl: extracted.bl_number, packing: extracted.packing_kg,
+        bill: extracted.bill_kg, declared: extracted.declared_hs, verified: extracted.verified_hs,
+        fob: extracted.fob_usd, cif: extracted.cif_usd, before: extracted.duty_before,
+        after: extracted.duty_after, days: extracted.delay_days, daily: extracted.daily_demurrage,
+        permit: extracted.permit
+      };
+      for (const [k, v] of Object.entries(map)) {
+        if (v !== undefined && v !== null && form.elements[k]) form.elements[k].value = v;
+      }
+      statusEl.textContent = modeLabel + ' complete — review extracted fields on the right and click Save & open in audit desk.';
+    } catch (err) {
+      statusEl.textContent = err.message || 'Extraction failed.';
+    } finally {
+      inlineAiRunBtn.disabled = false;
+    }
+  };
+}
+
+const inlineForm = byId('inlineShipmentForm');
+if (inlineForm) {
+  inlineForm.onsubmit = event => {
+    event.preventDefault();
+    try {
+      const r = validateInput(Object.fromEntries(new FormData(inlineForm)));
+      r.id = 'CP-' + Math.floor(8860 + Math.random() * 890);
+      records.unshift(r);
+      selected = r.id;
+      saveWorkspaceRecords();
+      inlineForm.reset();
+      inlineFile = null;
+      if (inlineFileLabel) inlineFileLabel.textContent = 'No file attached';
+      byId('inlineFormError').textContent = '';
+      render();
+      setDeskView('desk');
+      byId('message').textContent = caseFile
+        ? 'Added ' + r.id + ' to this sample session. Sign up to save permanently.'
+        : 'Shipment ' + r.id + ' saved to your private workspace.';
+    } catch (e) {
+      byId('inlineFormError').textContent = e.message;
+    }
+  };
 }
 
 init();

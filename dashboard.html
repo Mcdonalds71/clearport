@@ -6,7 +6,10 @@
   <meta name="theme-color" content="#ffffff">
   <title>Shipment workspace · Clearport</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23181b19'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif' font-size='38'>C.</text></svg>">
-  <link rel="stylesheet" href="assets/editorial.css?v=8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/editorial.css?v=9">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -40,26 +43,182 @@
         </div>
       </div>
 
+      <div class="desk-command-bar" role="region" aria-label="Workspace views">
+        <div class="desk-mode-tabs" role="tablist" aria-label="Clearport desk views">
+          <button type="button" class="desk-mode-tab" role="tab" data-desk-view="desk" aria-selected="true">
+            <span>Audit desk</span>
+            <span class="desk-tab-count" id="tabCountDesk">0</span>
+          </button>
+          <button type="button" class="desk-mode-tab" role="tab" data-desk-view="scanner" aria-selected="false">
+            <span>AI document scanner</span>
+            <span class="desk-tab-count">OCR</span>
+          </button>
+          <button type="button" class="desk-mode-tab" role="tab" data-desk-view="analytics" aria-selected="false">
+            <span>Exposure &amp; analytics</span>
+          </button>
+          <button type="button" class="desk-mode-tab" role="tab" data-desk-view="compliance" aria-selected="false">
+            <span>Tariff &amp; permits</span>
+            <span class="desk-tab-count" id="tabCountTariff">0</span>
+          </button>
+        </div>
+        <div class="desk-status-badge" id="deskStatusBadge">
+          <i></i>
+          <span id="deskStatusText">Workspace active</span>
+        </div>
+      </div>
+
       <div class="totals" id="totals"></div>
 
-      <div class="workgrid">
-        <section class="queue">
-          <h2>Shipments</h2>
-          <label class="field">Find a shipment
-            <input id="search" type="search" placeholder="Search cargo, port or reference">
-          </label>
-          <label class="field">Status
-            <select id="filter">
-              <option>All shipments</option>
-              <option>Needs review</option>
-              <option>Reviewed</option>
-              <option>Matched</option>
-            </select>
-          </label>
-          <div id="rows"></div>
-        </section>
+      <!-- VIEW 1: SPLIT-SCREEN AUDIT DESK -->
+      <div id="deskView-desk" class="desk-view">
+        <div class="workgrid">
+          <section class="queue">
+            <h2>Shipments</h2>
+            <label class="field">Find a shipment
+              <input id="search" type="search" placeholder="Search cargo, port or reference">
+            </label>
+            <label class="field">Status
+              <select id="filter">
+                <option>All shipments</option>
+                <option>Needs review</option>
+                <option>Reviewed</option>
+                <option>Matched</option>
+              </select>
+            </label>
+            <div id="rows"></div>
+          </section>
 
-        <section class="inspector" aria-label="Shipment detail" id="detail"></section>
+          <section class="inspector" aria-label="Shipment detail" id="detail"></section>
+        </div>
+      </div>
+
+      <!-- VIEW 2: INLINE VISION AI DOCUMENT SCANNER -->
+      <div id="deskView-scanner" class="desk-view" hidden>
+        <div class="scanner-grid">
+          <div class="desk-card">
+            <p class="kicker">Step 01 · Vision AI Extraction</p>
+            <h3>Scan cargo paperwork</h3>
+            <div class="scanner-dropzone" id="inlineDropzone" tabindex="0" role="button" aria-label="Upload cargo document for AI scan">
+              <p class="kicker" style="justify-content:center;">Drop document or click to browse</p>
+              <h3>Invoice, Packing List or B/L</h3>
+              <p>PNG, JPG, WebP or PDF · Up to 6 MB · Extracts weights, HS codes, Form M &amp; CIF values</p>
+              <span class="button outline">Choose file</span>
+              <input type="file" id="inlineAiFile" accept="image/*,application/pdf" hidden>
+            </div>
+            <label style="margin-top:16px;">Optional clearing notes (or paste commercial invoice lines)
+              <textarea id="inlineAiNotes" rows="3" placeholder="e.g. Tin Can Island consignment, 42 steel coils, packing list 81,200 kg vs B/L 84,600 kg, Form M MF2026..."></textarea>
+            </label>
+            <div class="actions" style="margin-top:14px;">
+              <button type="button" id="inlineAiRunBtn">Run Vision AI extraction ↗</button>
+              <span id="inlineFileLabel" class="meta" style="margin:0;">No file attached</span>
+            </div>
+            <p id="inlineAiStatus" class="ai-scan-status" role="status"></p>
+          </div>
+
+          <div class="desk-card">
+            <p class="kicker">Step 02 · Verify &amp; Save Consignment</p>
+            <h3>Reconciliation record</h3>
+            <form id="inlineShipmentForm">
+              <label>Cargo description *
+                <input name="cargo" required maxlength="100" placeholder="e.g. Cold-rolled steel coils">
+              </label>
+              <div class="tariff-diff-grid" style="margin:0;">
+                <label>Port / Terminal *
+                  <input name="port" required maxlength="80" placeholder="Tin Can Island, Apapa, Onne, MMIA">
+                </label>
+                <label>Importer / Consignee
+                  <input name="importer" maxlength="120" placeholder="Company name">
+                </label>
+              </div>
+              <div class="tariff-diff-grid" style="margin:0;">
+                <label>Packing list gross (kg) *
+                  <input type="number" name="packing" required min="0.01" step="0.01" placeholder="81200">
+                </label>
+                <label>Bill of lading gross (kg) *
+                  <input type="number" name="bill" required min="0.01" step="0.01" placeholder="84600">
+                </label>
+              </div>
+              <div class="tariff-diff-grid" style="margin:0;">
+                <label>Form M reference
+                  <input name="formM" maxlength="60" placeholder="MF202600...">
+                </label>
+                <label>Bill of lading / AWB
+                  <input name="bl" maxlength="60" placeholder="MSCU... / AWB-...">
+                </label>
+              </div>
+              <div class="tariff-diff-grid" style="margin:0;">
+                <label>Declared 10-digit HS code
+                  <input name="declared" maxlength="30" placeholder="7209.25.00.00">
+                </label>
+                <label>Reviewed 10-digit HS code
+                  <input name="verified" maxlength="30" placeholder="7209.17.00.00">
+                </label>
+              </div>
+              <div class="tariff-diff-grid" style="margin:0;">
+                <label>FOB / CIF (USD)
+                  <input type="number" name="cif" min="0" step="0.01" placeholder="212000">
+                </label>
+                <label>Declared / Reviewed duty (%)
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <input type="number" name="before" min="0" max="100" step="0.1" placeholder="10%">
+                    <input type="number" name="after" min="0" max="100" step="0.1" placeholder="5%">
+                  </div>
+                </label>
+              </div>
+              <label>SONCAP / NAFDAC / Mill Certificate status
+                <input name="permit" maxlength="160" placeholder="e.g. Mill certificate MTC-4491">
+              </label>
+              <input type="hidden" name="fob" value="0">
+              <input type="hidden" name="days" value="2">
+              <input type="hidden" name="daily" value="250">
+              <p id="inlineFormError" role="alert" class="flag"></p>
+              <div class="actions" style="margin-top:14px;">
+                <button type="submit">Save &amp; open in audit desk ↗</button>
+                <button type="button" id="inlinePrefillBtn" class="outline">Fill sample entry</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 3: EXPOSURE & ANALYTICS -->
+      <div id="deskView-analytics" class="desk-view" hidden>
+        <div class="desk-analytics-grid">
+          <div class="desk-card">
+            <p class="kicker">Financial Risk Quantification</p>
+            <h3>Exposure by consignment (USD)</h3>
+            <div class="desk-chart-bars" id="analyticsExposureBars"></div>
+          </div>
+          <div class="desk-card">
+            <p class="kicker">Audit Findings &amp; Port Corridors</p>
+            <h3>Discrepancy breakdown</h3>
+            <div class="desk-chart-bars" id="analyticsBreakdown"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 4: TARIFF & PERMITS REGISTER -->
+      <div id="deskView-compliance" class="desk-view" hidden>
+        <div class="desk-card">
+          <p class="kicker">ECOWAS CET &amp; Regulatory Readiness</p>
+          <h3>Ten-digit HS code &amp; permit register</h3>
+          <div style="overflow-x:auto;">
+            <table class="ledger-table" aria-label="Tariff and permit compliance register">
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>Cargo &amp; Terminal</th>
+                  <th>Declared HS</th>
+                  <th>Reviewed HS</th>
+                  <th>Duty Diff</th>
+                  <th>Permit / Certificate</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="complianceTableBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <p class="note" id="message" role="status"></p>
