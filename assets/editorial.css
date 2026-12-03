@@ -2187,7 +2187,7 @@ body.is-menu-open .mobile-drawer-link:nth-child(5) { transition-delay: 0.26s; }
 }
 
 /* ==========================================================================
-   10. EDITORIAL TYPOGRAPHY ELEVATION & GLOBAL B2B SAAS VISUAL POLISH
+   10. BIG-AI-STARTUP NEO-GROTESK TYPOGRAPHY & GLOBAL B2B SAAS VISUAL POLISH
    ========================================================================== */
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -2196,6 +2196,7 @@ body {
 .brand,
 .hero h1,
 h2,
+h3,
 .inner h1,
 .access h1,
 .desk h1,
@@ -2208,13 +2209,84 @@ h2,
 .plan strong,
 .doc-compare-grid strong,
 .evidence strong,
-.source-window strong {
-  font-family: 'Instrument Serif', Georgia, serif !important;
-  letter-spacing: -0.025em;
+.source-window strong,
+.desk-card h3,
+.scanner-dropzone h3,
+.hero-telemetry-grid strong {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.038em !important;
 }
 
 .brand {
-  letter-spacing: -0.04em !important;
+  font-size: 28px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.045em !important;
+}
+
+.brand span {
+  font-style: normal !important;
+  color: #9a5412;
+}
+
+.hero h1 {
+  font-size: clamp(46px, 5.4vw, 84px) !important;
+  line-height: 1.02 !important;
+  letter-spacing: -0.042em !important;
+}
+
+h2,
+.inner h1,
+.access h1,
+.desk h1 {
+  font-size: clamp(32px, 3.6vw, 54px) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.038em !important;
+}
+
+h1 i,
+h2 i,
+.editorial-banner h2 i,
+.footer-hero-banner h2 i {
+  font-style: normal !important;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.story h2 i,
+.section-lead h2 i,
+.inner h1 i,
+.access h1 i {
+  font-style: normal !important;
+  color: #5b625d;
+}
+
+/* Uniform Equal-Height Leadership Cards (Exact 3-Line Descriptions) */
+.leaders-grid {
+  align-items: stretch;
+}
+
+.leader-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.leader-card h3 {
+  font-size: 22px !important;
+  line-height: 1.2 !important;
+}
+
+.leader-card p:not(.kicker) {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 4.95em;
+  margin-bottom: 18px;
+}
+
+.leader-links {
+  margin-top: auto;
 }
 
 .kicker,
