@@ -642,6 +642,44 @@ h2 i, h1 i {
   transition: transform 0.9s var(--ease);
 }
 
+.feature-img.ui-frame {
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  box-shadow: 0 22px 54px rgba(20, 24, 23, 0.08);
+}
+
+.feature-img.ui-frame .ui-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.feature-img.ui-frame .ui-dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.feature-img.ui-frame .ui-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  display: block;
+}
+
+.feature-img.ui-frame img {
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+
 .feature-img:hover img {
   transform: scale(1.03);
 }
