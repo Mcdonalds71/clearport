@@ -2,132 +2,146 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>Cloud architecture &amp; security · Clearport</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23181b19'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif' font-size='38'>C.</text></svg>">
-  <link rel="stylesheet" href="assets/editorial.css?v=8">
+  <title>Security &amp; Architecture · Clearport</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/editorial.css">
+  <link rel="stylesheet" href="assets/audit.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header id="siteHeader">
-    <nav aria-label="Main">
-      <a href="index.html#specimen">Product</a>
-      <a href="dashboard.html?case=CP-8849">Case files</a>
+  <header class="site-header">
+    <nav class="nav-group nav-left" aria-label="Primary">
+      <a href="index.html#workflow">Product</a>
       <a href="pricing.html">Pricing</a>
+      <a href="security.html" aria-current="page">Security</a>
       <a href="about.html">Company</a>
     </nav>
     <a class="brand" href="index.html">Clearport<span>.</span></a>
-    <nav aria-label="Workspace">
-      <a href="login.html">Sign in</a>
-      <a class="navcta" href="signup.html">Get started ↗</a>
+    <nav class="nav-group nav-right" aria-label="Workspace">
+      <a class="hide-mobile" href="dashboard.html?demo=1">Sample desk</a>
+      <a class="hide-mobile" href="login.html">Sign in</a>
+      <a class="navcta" href="signup.html">Get started <span class="arrow">↗</span></a>
+      <button type="button" class="menu-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </nav>
   </header>
 
+  <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
+    <a href="index.html#workflow">Product <span>→</span></a>
+    <a href="pricing.html">Pricing <span>→</span></a>
+    <a href="security.html">Security <span>→</span></a>
+    <a href="about.html">Company <span>→</span></a>
+    <a href="dashboard.html?demo=1">Sample workspace <span>↗</span></a>
+    <div class="drawer-actions">
+      <a href="login.html">Sign in</a>
+      <a href="signup.html" style="background:var(--ink);color:#fff;">Get started ↗</a>
+    </div>
+  </div>
+
   <main id="main">
-    <section class="inner">
-      <p class="kicker">Microsoft Azure enterprise cloud · NDPA 2023 aligned</p>
-      <h1>Custody of<br><i>the file.</i></h1>
-      <p>Signed-in workspaces have isolated shipment records and PDF attachments. Commercial invoices, supplier unit pricing, bills of lading, and Form M banking dossiers are processed inside tenant-isolated Microsoft Azure infrastructure.</p>
+    <article class="inner">
+      <p class="kicker">Security &amp; Cloud Architecture</p>
+      <h1>Custody of the file.</h1>
+      <p>Commercial invoices, bills of lading, and Form M filings contain commercially sensitive supplier pricing and importer details. Below is a transparent breakdown of the controls active in Clearport today and the Microsoft Azure architecture we are building toward for high-volume enterprise scale.</p>
 
-      <dl class="ledger" style="margin-top:42px;">
-        <div>
-          <dt>Workspace access</dt>
-          <dd>Passphrases use salted cryptographic derivation (PBKDF2 / scrypt) and Microsoft Entra ID SSO for enterprise clearing teams.</dd>
-        </div>
-        <div>
-          <dt>Document isolation</dt>
-          <dd>Each clearing agency workspace stores its consignments and source PDFs in isolated tenant containers. Public case files are illustrative and strictly separated from customer shipments.</dd>
-        </div>
-        <div>
-          <dt>Production Azure architecture</dt>
-          <dd>Azure AI Document Intelligence for multi-page OCR extraction, Azure OpenAI for assisted ECOWAS CET classification, and Azure Kubernetes Service (AKS) for workload orchestration.</dd>
-        </div>
-        <div>
-          <dt>Encryption &amp; key custody</dt>
-          <dd>Azure Blob Storage with AES-256 encryption at rest, TLS 1.3 in transit, and HSM-backed Customer-Managed Keys in Azure Key Vault.</dd>
-        </div>
-        <div>
-          <dt>Data protection (NDPA 2023)</dt>
-          <dd>Clearport’s enterprise security programme addresses access control, statutory 7-year audit retention, data subject rights, and incident response under the Nigeria Data Protection Act (NDPA) 2023.</dd>
-        </div>
-      </dl>
+      <section style="margin-top:44px;">
+        <p class="kicker">Implemented today · MVP Controls</p>
+        <h2>Active workspace safeguards.</h2>
+        <dl class="ledger">
+          <div>
+            <dt>Tenant-isolated workspaces</dt>
+            <dd>Each clearing desk authenticates into its own private workspace. Newly created accounts start completely empty and never share records with the public sample desk.</dd>
+          </div>
+          <div>
+            <dt>Encrypted transport &amp; database RLS</dt>
+            <dd>All browser-to-API traffic is encrypted in transit over HTTPS/TLS. Cloud workspaces enforce PostgreSQL Row-Level Security (RLS) so authenticated users can only query, modify, or delete their own consignment records.</dd>
+          </div>
+          <div>
+            <dt>Stateless AI document analysis</dt>
+            <dd>Uploaded cargo documents sent to our serverless extraction endpoint are parsed strictly to populate your consignment form and are not used to train public AI models.</dd>
+          </div>
+          <div>
+            <dt>Human-in-the-loop sign-off</dt>
+            <dd>Clearport flags weight, valuation, tariff, and permit gaps for human review. No automated customs declarations are ever submitted without officer verification.</dd>
+          </div>
+        </dl>
+      </section>
 
-      <a class="textlink" href="legal.html">Read Privacy &amp; Terms ↗</a>
-    </section>
+      <section style="margin-top:54px;">
+        <p class="kicker">Production scale roadmap · Built for Microsoft Azure</p>
+        <h2>Enterprise cloud migration path.</h2>
+        <p>As pilot agencies scale to thousands of monthly multi-page PDF packets, Clearport is architected to run its core document and compliance workloads on Microsoft Azure.</p>
+        <dl class="ledger">
+          <div>
+            <dt>Azure AI Document Intelligence</dt>
+            <dd>Planned upgrade for batch multi-page table extraction across complex 40-page commercial invoices, bills of lading, and stamped Form M PDFs.</dd>
+          </div>
+          <div>
+            <dt>Azure OpenAI &amp; AKS</dt>
+            <dd>Containerized reconciliation workers on Azure Kubernetes Service paired with Azure OpenAI private endpoints for regional ECOWAS CET tariff assistance.</dd>
+          </div>
+          <div>
+            <dt>Azure Blob Storage &amp; Key Vault</dt>
+            <dd>Long-term encrypted archival of source cargo PDFs with AES-256 storage encryption and customer-managed key governance in Azure Key Vault.</dd>
+          </div>
+          <div>
+            <dt>Microsoft Entra ID &amp; NDPA alignment</dt>
+            <dd>Enterprise SSO via Microsoft Entra ID for multi-branch clearing teams, alongside formal data-retention and privacy governance aligned with the Nigeria Data Protection Act (NDPA) 2023. Independent third-party security certifications (such as SOC 2) are planned for our post-pilot enterprise milestone.</dd>
+          </div>
+        </dl>
+      </section>
 
-    <section class="footer-hero-banner" aria-label="Get started with Clearport">
-      <img loading="lazy" src="assets/img/apapa-berth.jpg" alt="Container terminal quayside at Apapa">
-      <div class="footer-hero-content">
-        <div>
-          <p class="kicker">For clearing teams &amp; importers</p>
-          <h2>Bring your paperwork<br>into <i>one workspace.</i></h2>
-          <p>Provision a private desk for your clearing agency or inspect our annotated pre-arrival case files.</p>
-        </div>
-        <div class="actions">
-          <a class="button white" href="signup.html">Create workspace ↗</a>
-          <a class="button ghost-light" href="dashboard.html?case=CP-8849">Explore case files ↗</a>
-        </div>
+      <div style="margin-top:34px;">
+        <a class="textlink" href="legal.html">Read privacy &amp; terms <span>↗</span></a>
       </div>
-    </section>
+    </article>
   </main>
 
-  <footer>
-    <div class="footer-top">
+  <footer class="imprint">
+    <div class="imprint-grid">
       <div>
         <a class="brand" href="index.html">Clearport<span>.</span></a>
-        <p class="footer-meta">
-          <strong>Clearport Technologies Limited (CAC RC 1984712)</strong><br>
-          Built in Nigeria · Expanding across Africa &amp; Europe.<br>
-          24 Creek Road, Apapa Maritime District, Lagos<br>
-          Plot 14, Adeola Odeku Street, Victoria Island, Lagos, Nigeria
-        </p>
+        <p>Clearport Technologies Limited<br>Built in Nigeria · Expanding across Africa &amp; Europe</p>
       </div>
-      <div>
-        <p class="footer-col-title">Workspace</p>
-        <div class="footer-links">
-          <a href="index.html#specimen">Interactive specimen</a>
-          <a href="dashboard.html?case=CP-8849">Public case files</a>
-          <a href="signup.html">Create a desk</a>
-          <a href="login.html">Sign in</a>
-        </div>
-      </div>
-      <div>
-        <p class="footer-col-title">Company &amp; Trust</p>
-        <div class="footer-links">
-          <a href="pricing.html">Commercial pricing ($)</a>
-          <a href="about.html">About &amp; leadership</a>
-          <a href="security.html">Azure cloud &amp; security</a>
-          <a href="legal.html">Privacy &amp; terms (NDPA)</a>
-        </div>
-      </div>
-      <div>
-        <p class="footer-col-title">Clearing Desk Contact</p>
-        <div class="footer-links">
-          <a href="tel:+23417008420">+234 1 700 8420</a>
-          <a href="mailto:desk@clearport.ai">desk@clearport.ai</a>
-          <a href="https://www.linkedin.com/company/clearport-ai" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-          <a href="https://www.facebook.com/clearportai" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+      <address>
+        24 Creek Road, Apapa Maritime District, Lagos<br>
+        Plot 14, Adeola Odeku Street, Victoria Island, Lagos, Nigeria<br>
+        <a href="tel:+23417008420">+234 1 700 8420</a> · <a href="mailto:desk@clearport.ai">desk@clearport.ai</a>
+      </address>
+      <div class="footer-col-right">
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="index.html#workflow">Product</a>
+          <a href="pricing.html">Pricing</a>
+          <a href="about.html">Company</a>
+          <a href="security.html">Security</a>
+          <a href="legal.html">Privacy &amp; terms</a>
+        </nav>
+        <div class="footer-socials" aria-label="Social media">
+          <a class="icon-btn" href="https://www.linkedin.com" target="_blank" rel="noopener" aria-label="Clearport on LinkedIn">
+            <svg viewBox="0 0 24 24"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>
+          </a>
+          <a class="icon-btn" href="https://x.com" target="_blank" rel="noopener" aria-label="Clearport on X">
+            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          </a>
+          <a class="icon-btn" href="https://www.facebook.com" target="_blank" rel="noopener" aria-label="Clearport on Facebook">
+            <svg viewBox="0 0 24 24"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/></svg>
+          </a>
         </div>
       </div>
     </div>
-    <div class="footer-bottom">
-      <span>© 2026 Clearport Technologies Limited (RC 1984712). NDPA 2023 Compliant.</span>
-      <span>Powered by Microsoft Azure AI Document Intelligence, Azure OpenAI &amp; AKS</span>
+    <div class="imprint-bottom">
+      <span>© 2026 Clearport Technologies Limited. All rights reserved.</span>
+      <span>AI Pre-Arrival Cargo &amp; PAAR Audit Workspace</span>
     </div>
   </footer>
 
-  <script>
-    (function () {
-      const header = document.getElementById('siteHeader');
-      if (header) {
-        window.addEventListener('scroll', function () {
-          header.classList.toggle('is-scrolled', window.scrollY > 16);
-        }, { passive: true });
-      }
-    })();
-  </script>
-  <script src="assets/motion.js?v=8"></script>
+  <script src="assets/site.js"></script>
 </body>
 </html>

@@ -2,181 +2,181 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>Pricing · Clearport</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23181b19'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif' font-size='38'>C.</text></svg>">
-  <link rel="stylesheet" href="assets/editorial.css?v=8">
+  <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/editorial.css">
+  <link rel="stylesheet" href="assets/audit.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header id="siteHeader">
-    <nav aria-label="Main">
-      <a href="index.html#specimen">Product</a>
-      <a href="dashboard.html?case=CP-8849">Case files</a>
-      <a href="pricing.html">Pricing</a>
+  <header class="site-header">
+    <nav class="nav-group nav-left" aria-label="Primary">
+      <a href="index.html#workflow">Product</a>
+      <a href="pricing.html" aria-current="page">Pricing</a>
+      <a href="security.html">Security</a>
       <a href="about.html">Company</a>
     </nav>
     <a class="brand" href="index.html">Clearport<span>.</span></a>
-    <nav aria-label="Workspace">
-      <a href="login.html">Sign in</a>
-      <a class="navcta" href="signup.html">Get started ↗</a>
+    <nav class="nav-group nav-right" aria-label="Workspace">
+      <a class="hide-mobile" href="dashboard.html?demo=1">Sample desk</a>
+      <a class="hide-mobile" href="login.html">Sign in</a>
+      <a class="navcta" href="signup.html">Get started <span class="arrow">↗</span></a>
+      <button type="button" class="menu-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </nav>
   </header>
 
+  <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
+    <a href="index.html#workflow">Product <span>→</span></a>
+    <a href="pricing.html">Pricing <span>→</span></a>
+    <a href="security.html">Security <span>→</span></a>
+    <a href="about.html">Company <span>→</span></a>
+    <a href="dashboard.html?demo=1">Sample workspace <span>↗</span></a>
+    <div class="drawer-actions">
+      <a href="login.html">Sign in</a>
+      <a href="signup.html" style="background:var(--ink);color:#fff;">Get started ↗</a>
+    </div>
+  </div>
+
   <main id="main">
-    <section class="inner">
-      <p class="kicker">Commercial pricing</p>
-      <h1>Plans for the<br><i>clearing desk.</i></h1>
-      <p>Monthly B2B subscriptions in US dollars (with Naira commercial invoice billing available). A single avoided 25% Customs Demand Notice or week of terminal demurrage pays for an entire year of Clearport.</p>
-
-      <div class="plan" style="margin-top:42px;">
+    <article class="inner">
+      <div class="section-head-row">
         <div>
-          <p class="kicker">Individual desk</p>
-          <h2>Broker</h2>
+          <p class="kicker">Pricing</p>
+          <h1>Plans for the desk.</h1>
+          <p>Transparent monthly pricing built for Nigerian clearing agencies and B2B import teams. Every plan starts with a free workspace trial.</p>
         </div>
-        <p class="meta" style="margin:0;">50 consignments per month · 1 seat · Ten-digit ECOWAS CET 2022–2027 classifier · Packing list vs. Bill of Lading gross weight verification · SONCAP &amp; NAFDAC permit checks</p>
-        <strong>$149 <small>/ month</small></strong>
-        <a class="button" href="signup.html?plan=broker">Open a workspace ↗</a>
+        <div class="currency-toggle" role="group" aria-label="Select pricing currency">
+          <button type="button" data-currency="NGN" aria-pressed="true">₦ NGN</button>
+          <button type="button" data-currency="USD" aria-pressed="false">$ USD</button>
+        </div>
       </div>
 
-      <div class="plan">
-        <div>
-          <p class="kicker">Clearing team</p>
-          <h2>Commercial</h2>
-        </div>
-        <p class="meta" style="margin:0;">250 consignments per month · 5 seats · Multi-line invoice OCR (up to 250 pages) · NICIS II &amp; B'Odogwu PAAR audit-sheet export · Pharmaceutical &amp; agro-machinery 0% VAT checks</p>
-        <strong>$449 <small>/ month</small></strong>
-        <a class="button" href="signup.html?plan=commercial">Open a workspace ↗</a>
-      </div>
-
-      <div class="plan">
-        <div>
-          <p class="kicker">Multi-desk operations</p>
-          <h2>Enterprise</h2>
-        </div>
-        <p class="meta" style="margin:0;">1,000 consignments per month · 20 seats · B'Odogwu audit-sheet export · Microsoft Entra ID SSO · Dedicated Azure AKS GPU inference cluster &amp; Key Vault HSM</p>
-        <strong>$1,250 <small>/ month</small></strong>
-        <a class="button outline" href="signup.html?plan=enterprise">Open a workspace ↗</a>
-      </div>
-
-      <!-- Interactive Demurrage & Query Estimator -->
-      <div style="margin-top:64px;padding:clamp(24px,4vw,42px);background:#f4f5f2;border:1px solid #ddd;">
-        <p class="kicker">Port demurrage &amp; query exposure estimator</p>
-        <h2 style="font-size:clamp(28px,3.2vw,44px);margin:10px 0 24px;">Estimate monthly savings at Apapa &amp; Tin Can.</h2>
-        <div class="section-lead" style="margin-bottom:0;align-items:center;">
+      <div class="plans-grid">
+        <article class="plan-card">
           <div>
-            <label>Monthly containers / air waybills cleared: <strong id="teuLabel">35 files / month</strong>
-              <input type="range" id="teuRange" min="5" max="200" value="35">
-            </label>
-            <label>Average consignment CIF value (USD): <strong id="cifLabel">$95,000</strong>
-              <input type="range" id="cifRange" min="20000" max="500000" step="5000" value="95000">
-            </label>
+            <p class="kicker">Individual Broker</p>
+            <h3>Desk</h3>
+            <div class="plan-price">
+              <strong data-ngn="₦45,000" data-usd="$29">₦45,000</strong>
+              <small>/ month</small>
+            </div>
+            <ul class="plan-features">
+              <li>Up to 25 consignments audited / month</li>
+              <li>1 clearing officer workspace seat</li>
+              <li>AI invoice, packing list &amp; B/L extraction</li>
+              <li>Weight variance &amp; ECOWAS CET review</li>
+              <li>Printable PAAR &amp; Cargo Audit Sheets</li>
+            </ul>
+          </div>
+          <a class="button outline" href="signup.html?plan=desk">Start free workspace <span class="arrow">↗</span></a>
+        </article>
+
+        <article class="plan-card featured">
+          <div>
+            <p class="kicker">Clearing Agency · Most Popular</p>
+            <h3>Agency</h3>
+            <div class="plan-price">
+              <strong data-ngn="₦145,000" data-usd="$95">₦145,000</strong>
+              <small>/ month</small>
+            </div>
+            <ul class="plan-features">
+              <li>Up to 120 consignments audited / month</li>
+              <li>5 team seats with reviewer audit notes</li>
+              <li>Full 4-document pre-arrival cross-check</li>
+              <li>SONCAP &amp; NAFDAC permit readiness alerts</li>
+              <li>CSV ledger export &amp; priority onboarding</li>
+            </ul>
+          </div>
+          <a class="button" href="signup.html?plan=agency">Open agency workspace <span class="arrow">↗</span></a>
+        </article>
+
+        <article class="plan-card">
+          <div>
+            <p class="kicker">Multi-Terminal Operations</p>
+            <h3>Enterprise</h3>
+            <div class="plan-price">
+              <strong data-ngn="₦390,000" data-usd="$250">₦390,000</strong>
+              <small>/ month</small>
+            </div>
+            <ul class="plan-features">
+              <li>500+ consignments across multiple desks</li>
+              <li>20 seats &amp; terminal-level oversight</li>
+              <li>Dedicated Azure deployment roadmap</li>
+              <li>Microsoft Entra ID SSO integration</li>
+              <li>Custom ERP &amp; B’Odogwu workflow support</li>
+            </ul>
+          </div>
+          <a class="button outline" href="signup.html?plan=enterprise">Request pilot onboarding <span class="arrow">↗</span></a>
+        </article>
+      </div>
+
+      <section style="margin-top:64px;">
+        <p class="kicker">Billing &amp; pilot questions</p>
+        <h2>Common questions.</h2>
+        <dl class="ledger">
+          <div>
+            <dt>Can we evaluate Clearport before paying?</dt>
+            <dd>Yes. Create a free workspace to upload your own cargo documents immediately, or open the interactive sample desk without creating an account.</dd>
           </div>
           <div>
-            <span class="meta">Estimated monthly demurrage &amp; NCS penalty avoided</span>
-            <strong id="savedUsd" style="display:block;font:400 clamp(32px,3.8vw,50px)/1.05 Georgia,serif;margin:8px 0;">$28,581 / month</strong>
-            <span class="meta" id="savedNgn">≈ ₦44,014,740 saved monthly across avoided 25% Demand Notices &amp; terminal storage</span>
+            <dt>Do you invoice in Naira and USD?</dt>
+            <dd>Yes. Nigerian clearing agencies and importers can settle monthly or annual subscriptions in Naira (₦), while international freight forwarders can bill in USD ($).</dd>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="footer-hero-banner" aria-label="Get started with Clearport">
-      <img loading="lazy" src="assets/img/apapa-berth.jpg" alt="Container terminal quayside at Apapa">
-      <div class="footer-hero-content">
-        <div>
-          <p class="kicker">For clearing teams &amp; importers</p>
-          <h2>Bring your paperwork<br>into <i>one workspace.</i></h2>
-          <p>Provision a private desk for your clearing agency or inspect our annotated pre-arrival case files.</p>
-        </div>
-        <div class="actions">
-          <a class="button white" href="signup.html">Create workspace ↗</a>
-          <a class="button ghost-light" href="dashboard.html?case=CP-8849">Explore case files ↗</a>
-        </div>
-      </div>
-    </section>
+          <div>
+            <dt>Does Clearport file directly with Nigeria Customs?</dt>
+            <dd>No. Clearport is an assistive pre-arrival verification tool. It catches weight, valuation, tariff, and permit gaps before berthing and exports structured PAAR audit sheets for your licensed clearing team.</dd>
+          </div>
+        </dl>
+      </section>
+    </article>
   </main>
 
-  <footer>
-    <div class="footer-top">
+  <footer class="imprint">
+    <div class="imprint-grid">
       <div>
         <a class="brand" href="index.html">Clearport<span>.</span></a>
-        <p class="footer-meta">
-          <strong>Clearport Technologies Limited (CAC RC 1984712)</strong><br>
-          Built in Nigeria · Expanding across Africa &amp; Europe.<br>
-          24 Creek Road, Apapa Maritime District, Lagos<br>
-          Plot 14, Adeola Odeku Street, Victoria Island, Lagos, Nigeria
-        </p>
+        <p>Clearport Technologies Limited<br>Built in Nigeria · Expanding across Africa &amp; Europe</p>
       </div>
-      <div>
-        <p class="footer-col-title">Workspace</p>
-        <div class="footer-links">
-          <a href="index.html#specimen">Interactive specimen</a>
-          <a href="dashboard.html?case=CP-8849">Public case files</a>
-          <a href="signup.html">Create a desk</a>
-          <a href="login.html">Sign in</a>
-        </div>
-      </div>
-      <div>
-        <p class="footer-col-title">Company &amp; Trust</p>
-        <div class="footer-links">
-          <a href="pricing.html">Commercial pricing ($)</a>
-          <a href="about.html">About &amp; leadership</a>
-          <a href="security.html">Azure cloud &amp; security</a>
-          <a href="legal.html">Privacy &amp; terms (NDPA)</a>
-        </div>
-      </div>
-      <div>
-        <p class="footer-col-title">Clearing Desk Contact</p>
-        <div class="footer-links">
-          <a href="tel:+23417008420">+234 1 700 8420</a>
-          <a href="mailto:desk@clearport.ai">desk@clearport.ai</a>
-          <a href="https://www.linkedin.com/company/clearport-ai" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-          <a href="https://www.facebook.com/clearportai" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+      <address>
+        24 Creek Road, Apapa Maritime District, Lagos<br>
+        Plot 14, Adeola Odeku Street, Victoria Island, Lagos, Nigeria<br>
+        <a href="tel:+23417008420">+234 1 700 8420</a> · <a href="mailto:desk@clearport.ai">desk@clearport.ai</a>
+      </address>
+      <div class="footer-col-right">
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="index.html#workflow">Product</a>
+          <a href="pricing.html">Pricing</a>
+          <a href="about.html">Company</a>
+          <a href="security.html">Security</a>
+          <a href="legal.html">Privacy &amp; terms</a>
+        </nav>
+        <div class="footer-socials" aria-label="Social media">
+          <a class="icon-btn" href="https://www.linkedin.com" target="_blank" rel="noopener" aria-label="Clearport on LinkedIn">
+            <svg viewBox="0 0 24 24"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>
+          </a>
+          <a class="icon-btn" href="https://x.com" target="_blank" rel="noopener" aria-label="Clearport on X">
+            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          </a>
+          <a class="icon-btn" href="https://www.facebook.com" target="_blank" rel="noopener" aria-label="Clearport on Facebook">
+            <svg viewBox="0 0 24 24"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/></svg>
+          </a>
         </div>
       </div>
     </div>
-    <div class="footer-bottom">
-      <span>© 2026 Clearport Technologies Limited (RC 1984712). NDPA 2023 Compliant.</span>
-      <span>Powered by Microsoft Azure AI Document Intelligence, Azure OpenAI &amp; AKS</span>
+    <div class="imprint-bottom">
+      <span>© 2026 Clearport Technologies Limited. All rights reserved.</span>
+      <span>AI Pre-Arrival Cargo &amp; PAAR Audit Workspace</span>
     </div>
   </footer>
 
-  <script>
-    (function () {
-      const header = document.getElementById('siteHeader');
-      if (header) {
-        window.addEventListener('scroll', function () {
-          header.classList.toggle('is-scrolled', window.scrollY > 16);
-        }, { passive: true });
-      }
-      const teuRange = document.getElementById('teuRange');
-      const cifRange = document.getElementById('cifRange');
-      const teuLabel = document.getElementById('teuLabel');
-      const cifLabel = document.getElementById('cifLabel');
-      const savedUsd = document.getElementById('savedUsd');
-      const savedNgn = document.getElementById('savedNgn');
-      function calc() {
-        const teus = Number(teuRange.value) || 35;
-        const cif = Number(cifRange.value) || 95000;
-        teuLabel.textContent = teus + ' files / month';
-        cifLabel.textContent = '$' + cif.toLocaleString('en-US');
-        const demurrage = Math.round(teus * 0.18 * 9 * 260);
-        const penalty = Math.round(teus * 0.12 * (cif * 0.045));
-        const usd = demurrage + penalty;
-        const ngn = usd * 1540;
-        savedUsd.textContent = '$' + usd.toLocaleString('en-US') + ' / month';
-        savedNgn.textContent = '≈ ₦' + ngn.toLocaleString('en-US') + ' saved monthly across avoided 25% Demand Notices & terminal storage';
-      }
-      if (teuRange && cifRange) {
-        teuRange.oninput = calc;
-        cifRange.oninput = calc;
-        calc();
-      }
-    })();
-  </script>
-  <script src="assets/motion.js?v=8"></script>
+  <script src="assets/site.js"></script>
 </body>
 </html>

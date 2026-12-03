@@ -2,117 +2,136 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>Create your workspace · Clearport</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23181b19'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif' font-size='38'>C.</text></svg>">
-  <link rel="stylesheet" href="assets/editorial.css?v=8">
+  <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/editorial.css">
+  <link rel="stylesheet" href="assets/audit.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header id="siteHeader">
-    <nav aria-label="Main">
-      <a href="index.html#specimen">Product</a>
-      <a href="dashboard.html?case=CP-8849">Case files</a>
+  <header class="site-header">
+    <nav class="nav-group nav-left" aria-label="Primary">
+      <a href="index.html#workflow">Product</a>
       <a href="pricing.html">Pricing</a>
+      <a href="security.html">Security</a>
       <a href="about.html">Company</a>
     </nav>
     <a class="brand" href="index.html">Clearport<span>.</span></a>
-    <nav aria-label="Workspace">
-      <a href="login.html">Sign in</a>
-      <a class="navcta" href="signup.html">Get started ↗</a>
+    <nav class="nav-group nav-right" aria-label="Workspace">
+      <a class="hide-mobile" href="dashboard.html?demo=1">Sample desk</a>
+      <a class="hide-mobile" href="login.html">Sign in</a>
+      <a class="navcta" href="signup.html">Get started <span class="arrow">↗</span></a>
+      <button type="button" class="menu-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </nav>
   </header>
 
+  <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
+    <a href="index.html#workflow">Product <span>→</span></a>
+    <a href="pricing.html">Pricing <span>→</span></a>
+    <a href="security.html">Security <span>→</span></a>
+    <a href="about.html">Company <span>→</span></a>
+    <a href="dashboard.html?demo=1">Sample workspace <span>↗</span></a>
+    <div class="drawer-actions">
+      <a href="login.html">Sign in</a>
+      <a href="signup.html" style="background:var(--ink);color:#fff;">Get started ↗</a>
+    </div>
+  </div>
+
   <main id="main">
     <section class="access">
-      <div>
-        <img src="assets/img/bonded-terminal.jpg" alt="Freight terminal at dusk">
-        <div class="img-caption-bar">
-          <span>PRIVATE CLEARING DESK PROVISIONING</span>
-          <span>APAPA · TIN CAN · ONNE · MMIA</span>
+      <div class="access-media">
+        <img src="assets/img/bonded-terminal.jpg" alt="Bonded cargo freight terminal at dusk">
+        <div class="access-media-copy">
+          <p class="kicker">Private workspace onboarding</p>
+          <h2>Start clean. Audit your own <i>consignments.</i></h2>
+          <p>New workspaces open completely empty—ready for you to upload your first commercial invoice, packing list, or bill of lading for AI pre-arrival review.</p>
         </div>
       </div>
-      <form id="access" data-mode="signup">
-        <p class="kicker">Clearport workspace</p>
-        <h1>Create workspace</h1>
-        <p>Create a private desk for your shipment records and source documents. Your workspace starts clean so you can add and compare your own consignments.</p>
-        <label>Workspace name
-          <input name="name" placeholder="e.g. gmt-apapa-desk" required minlength="2" maxlength="60" autocomplete="username">
-        </label>
-        <label>Passphrase
-          <input name="password" type="password" required minlength="8" autocomplete="new-password">
-        </label>
-        <button>Create workspace ↗</button>
-        <p><a class="textlink" href="login.html">Already have a desk? Sign in</a></p>
-        <p role="status" id="feedback" class="flag"></p>
-        <a class="textlink" href="dashboard.html?case=CP-8849">Explore an annotated consignment ↗</a>
-      </form>
-    </section>
 
-    <section class="footer-hero-banner" aria-label="Get started with Clearport">
-      <img loading="lazy" src="assets/img/apapa-berth.jpg" alt="Container terminal quayside at Apapa">
-      <div class="footer-hero-content">
-        <div>
-          <p class="kicker">For clearing teams &amp; importers</p>
-          <h2>Bring your paperwork<br>into <i>one workspace.</i></h2>
-          <p>Provision a private desk for your clearing agency or inspect our annotated pre-arrival case files.</p>
-        </div>
-        <div class="actions">
-          <a class="button white" href="signup.html">Create workspace ↗</a>
-          <a class="button ghost-light" href="dashboard.html?case=CP-8849">Explore case files ↗</a>
-        </div>
+      <div class="access-form-wrap">
+        <form class="access-form" id="accessForm" data-mode="signup">
+          <p class="kicker">Clearport workspace</p>
+          <h1>Create workspace</h1>
+          <p class="lead">Open a private clearing desk in seconds. No credit card required during pilot evaluation.</p>
+
+          <label class="field-label">Your full name
+            <input type="text" name="name" required minlength="2" maxlength="80" autocomplete="name" placeholder="e.g. Tunde Balogun">
+          </label>
+
+          <label class="field-label">Clearing agency or company
+            <input type="text" name="company" required minlength="2" maxlength="100" autocomplete="organization" placeholder="e.g. Atlantic Maritime Clearing Ltd">
+          </label>
+
+          <label class="field-label">Work email
+            <input type="email" name="email" required autocomplete="email" placeholder="tunde@atlanticclearing.com">
+          </label>
+
+          <label class="field-label">Passphrase
+            <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters">
+          </label>
+
+          <button type="submit" class="button" style="width:100%;margin-top:6px;">Create private workspace <span class="arrow">↗</span></button>
+
+          <p class="form-status" id="feedback" role="status"></p>
+
+          <div class="access-links">
+            <a class="textlink" href="login.html">Already have a workspace? Sign in →</a>
+            <a class="textlink" href="dashboard.html?demo=1">Or inspect the sample consignments first ↗</a>
+          </div>
+        </form>
       </div>
     </section>
   </main>
 
-  <footer>
-    <div class="footer-top">
+  <footer class="imprint">
+    <div class="imprint-grid">
       <div>
         <a class="brand" href="index.html">Clearport<span>.</span></a>
-        <p class="footer-meta">
-          <strong>Clearport Technologies Limited (CAC RC 1984712)</strong><br>
-          Built in Nigeria · Expanding across Africa &amp; Europe.<br>
-          24 Creek Road, Apapa Maritime District, Lagos<br>
-          Plot 14, Adeola Odeku Street, Victoria Island, Lagos, Nigeria
-        </p>
+        <p>Clearport Technologies Limited<br>Built in Nigeria · Expanding across Africa &amp; Europe</p>
       </div>
-      <div>
-        <p class="footer-col-title">Workspace</p>
-        <div class="footer-links">
-          <a href="index.html#specimen">Interactive specimen</a>
-          <a href="dashboard.html?case=CP-8849">Public case files</a>
-          <a href="signup.html">Create a desk</a>
-          <a href="login.html">Sign in</a>
-        </div>
-      </div>
-      <div>
-        <p class="footer-col-title">Company &amp; Trust</p>
-        <div class="footer-links">
-          <a href="pricing.html">Commercial pricing ($)</a>
-          <a href="about.html">About &amp; leadership</a>
-          <a href="security.html">Azure cloud &amp; security</a>
-          <a href="legal.html">Privacy &amp; terms (NDPA)</a>
-        </div>
-      </div>
-      <div>
-        <p class="footer-col-title">Clearing Desk Contact</p>
-        <div class="footer-links">
-          <a href="tel:+23417008420">+234 1 700 8420</a>
-          <a href="mailto:desk@clearport.ai">desk@clearport.ai</a>
-          <a href="https://www.linkedin.com/company/clearport-ai" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-          <a href="https://www.facebook.com/clearportai" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+      <address>
+        24 Creek Road, Apapa Maritime District, Lagos<br>
+        Plot 14, Adeola Odeku Street, Victoria Island, Lagos, Nigeria<br>
+        <a href="tel:+23417008420">+234 1 700 8420</a> · <a href="mailto:desk@clearport.ai">desk@clearport.ai</a>
+      </address>
+      <div class="footer-col-right">
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="index.html#workflow">Product</a>
+          <a href="pricing.html">Pricing</a>
+          <a href="about.html">Company</a>
+          <a href="security.html">Security</a>
+          <a href="legal.html">Privacy &amp; terms</a>
+        </nav>
+        <div class="footer-socials" aria-label="Social media">
+          <a class="icon-btn" href="https://www.linkedin.com" target="_blank" rel="noopener" aria-label="Clearport on LinkedIn">
+            <svg viewBox="0 0 24 24"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>
+          </a>
+          <a class="icon-btn" href="https://x.com" target="_blank" rel="noopener" aria-label="Clearport on X">
+            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          </a>
+          <a class="icon-btn" href="https://www.facebook.com" target="_blank" rel="noopener" aria-label="Clearport on Facebook">
+            <svg viewBox="0 0 24 24"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/></svg>
+          </a>
         </div>
       </div>
     </div>
-    <div class="footer-bottom">
-      <span>© 2026 Clearport Technologies Limited (RC 1984712). NDPA 2023 Compliant.</span>
-      <span>Powered by Microsoft Azure AI Document Intelligence, Azure OpenAI &amp; AKS</span>
+    <div class="imprint-bottom">
+      <span>© 2026 Clearport Technologies Limited. All rights reserved.</span>
+      <span>AI Pre-Arrival Cargo &amp; PAAR Audit Workspace</span>
     </div>
   </footer>
 
+  <script src="assets/config.js"></script>
+  <script src="assets/backend.js"></script>
+  <script src="assets/site.js"></script>
   <script src="assets/access.js"></script>
-  <script src="assets/motion.js?v=8"></script>
 </body>
 </html>

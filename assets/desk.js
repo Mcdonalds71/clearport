@@ -1,561 +1,598 @@
-const byId = id => document.getElementById(id);
-const params = new URLSearchParams(location.search);
+(function () {
+  const B = window.ClearportBackend;
+  const byId = (id) => document.getElementById(id);
 
-const header = byId('siteHeader');
-if (header) {
-  window.addEventListener('scroll', () => {
-    header.classList.toggle('is-scrolled', window.scrollY > 16);
-  }, { passive: true });
-}
+  const params = new URLSearchParams(location.search);
+  const forcedDemo = params.has('demo') || params.has('case') || params.has('sample');
+  const initialCase = params.get('case');
 
-let workspace = '';
-try {
-  workspace = sessionStorage.getItem('clearport.active') || '';
-} catch {}
+  let session = null;
+  let isDemo = forcedDemo;
+  let records = [];
+  let selectedId = initialCase || null;
+  let activeView = initialCase ? 'queue' : 'overview';
+  let attachedFile = null;
+  let toastTimer = null;
 
-// If user visits ?case=... or is not logged in, show the read-only Public Case File Preview
-const caseFile = params.has('case') || params.has('sample') || !workspace;
+  const fmtUsd = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(n) || 0);
+  const fmtKg = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' kg';
 
-const exhibit = {
-  id: 'CP-8849',
-  cargo: 'Cold-rolled steel coils',
-  port: 'Tin Can Island',
-  importer: 'Sifax Shipping Company Limited',
-  rc: '470456',
-  formM: 'MF20260051904',
-  bl: 'MSCU77291038',
-  packing: 81200,
-  bill: 84600,
-  declared: '7209.25.00.00',
-  verified: '7209.17.00.00',
-  fob: 196000,
-  cif: 212000,
-  before: 10,
-  after: 5,
-  days: 2,
-  daily: 250,
-  permit: 'Mill certificate · MTC-4491'
-};
-
-const samplePrefills = [
-  {
-    cargo: 'Solar hybrid inverters (48V three-phase)',
-    port: 'Apapa Terminal E',
-    packing: 24100,
-    bill: 24500,
-    importer: 'Brawal Shipping (Nigeria) Limited',
-    rc: '43768',
-    formM: 'MF20260058412',
-    bl: 'HLCU91827364',
-    declared: '8502.11.00.00',
-    verified: '8504.40.00.00',
-    fob: 162000,
-    cif: 176800,
-    before: 20,
-    after: 5,
-    days: 4,
-    daily: 260,
-    permit: 'SONCAP · PC-2026-90412'
-  },
-  {
-    cargo: 'Cold-rolled steel coils (1.2mm)',
-    port: 'Tin Can Island',
-    packing: 81200,
-    bill: 84600,
-    importer: 'Sifax Shipping Company Limited',
-    rc: '470456',
-    formM: 'MF20260051904',
-    bl: 'MSCU77291038',
-    declared: '7209.25.00.00',
-    verified: '7209.17.00.00',
-    fob: 196000,
-    cif: 212000,
-    before: 10,
-    after: 5,
-    days: 2,
-    daily: 250,
-    permit: 'Mill certificate · MTC-4491'
-  },
-  {
-    cargo: 'Rotary PET bottle filling & capping line',
-    port: 'Apapa',
-    packing: 14280,
-    bill: 14280,
-    importer: 'GMT Nigeria Limited',
-    rc: '333700',
-    formM: 'MF20260049182',
-    bl: 'MAEU94810244',
-    declared: '8479.89.00.00',
-    verified: '8422.30.00.00',
-    fob: 139000,
-    cif: 148500,
-    before: 20,
-    after: 5,
-    days: 3,
-    daily: 250,
-    permit: 'SONCAP · PC-2026-88219'
+  function toast(msg) {
+    const el = byId('wsToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
   }
-];
-let prefillIndex = 0;
 
-const usd = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n || 0);
-const kg = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' kg';
-const exposure = r => Math.max(0, (r.cif || 0) * ((r.before || 0) - (r.after || 0)) / 100) + (r.daily || 0) * (r.days || 0);
-const state = r =>
-  r.reviewed
-    ? 'Reviewed'
-    : r.bill !== r.packing || (r.declared || '').replaceAll('.', '') !== (r.verified || '').replaceAll('.', '')
-    ? 'Needs review'
-    : 'Matched';
-
-let records = [];
-let selected;
-const attachedBlobUrls = {};
-
-function el(tag, text = '', cls = '') {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  if (cls) element.className = cls;
-  return element;
-}
-
-function getStorageKey() {
-  return 'clearport.workspace.shipments.' + workspace;
-}
-
-function saveWorkspaceRecords() {
-  if (!workspace || caseFile) return;
-  try {
-    localStorage.setItem(getStorageKey(), JSON.stringify(records));
-  } catch {}
-}
-
-function validateInput(input) {
-  const r = {};
-  for (const key of ['cargo', 'port', 'importer', 'rc', 'formM', 'bl', 'declared', 'verified', 'permit']) {
-    r[key] = String(input[key] ?? '').trim();
-    if (r[key].length > 160) throw Error('Shorten the ' + key + ' entry.');
+  function el(tag, text = '', cls = '') {
+    const node = document.createElement(tag);
+    if (text !== null && text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
   }
-  if (!r.cargo || !r.port) throw Error('Cargo and port are required.');
-  for (const k of ['declared', 'verified']) {
-    if (r[k] && !/^\d{10}$/.test(r[k].replaceAll('.', ''))) {
-      throw Error('Enter a ten-digit HS code (e.g. 7209.17.00.00).');
-    }
+
+  function badgeClass(state) {
+    if (state === 'Needs review') return 'badge-flag';
+    if (state === 'Reviewed' || state === 'Matched') return 'badge-ok';
+    return 'badge-neutral';
   }
-  for (const k of ['packing', 'bill', 'fob', 'cif', 'before', 'after', 'days', 'daily']) {
-    const n = Number(input[k] || 0);
-    if (!Number.isFinite(n) || n < 0 || n > 1e12 || (['packing', 'bill'].includes(k) && !n) || (['before', 'after'].includes(k) && n > 100)) {
-      throw Error('Check the ' + k + ' value.');
-    }
-    r[k] = n;
-  }
-  return r;
-}
 
-function pairs(r) {
-  return [
-    ['Importer', r.importer],
-    ['CAC registration', r.rc ? 'RC ' + String(r.rc).replace(/^RC\s*/i, '') : ''],
-    ['Form M', r.formM],
-    ['Bill of lading', r.bl],
-    ['FOB / CIF', usd(r.fob || 0) + ' / ' + usd(r.cif || 0)],
-    ['Declared HS code', r.declared ? r.declared + ' · ' + (r.before || 0) + '%' : ''],
-    ['Reviewed HS code', r.verified ? r.verified + ' · ' + (r.after || 0) + '%' : ''],
-    ['Permit / certificate', r.permit],
-    ['Potential duty difference', usd(Math.max(0, (r.cif || 0) * ((r.before || 0) - (r.after || 0)) / 100))],
-    ['Potential demurrage', usd(r.daily || 0) + ' × ' + (r.days || 0) + ' days'],
-    ['Estimated exposure', usd(exposure(r))]
-  ];
-}
-
-function exportSheet(r) {
-  const headerLines = [
-    'CLEARPORT TECHNOLOGIES LIMITED (RC 1984712)',
-    'PAAR & CARGO AUDIT SHEET',
-    r.id + ' / ' + r.port,
-    r.cargo,
-    caseFile ? 'Public case file specimen' : 'Workspace: ' + workspace,
-    ''
-  ];
-  const lines = [
-    ...pairs(r),
-    ['Packing list gross', kg(r.packing)],
-    ['Bill of lading gross', kg(r.bill)],
-    ['Weight difference', kg(Math.abs(r.bill - r.packing))],
-    ['Review status', state(r)],
-    ['Reviewer note', r.note]
-  ];
-  const text = headerLines.concat(lines.map(([k, v]) => k + ': ' + (v || 'Not supplied'))).join('\r\n');
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-  const a = el('a');
-  a.href = url;
-  a.download = r.id + '-PAAR-audit.txt';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function attachPanel(r, host) {
-  r.files = r.files || {};
-  for (const [key, label] of [
-    ['invoice', 'Commercial invoice'],
-    ['formM', 'Form M'],
-    ['packing', 'Packing list'],
-    ['bill', 'Bill of lading']
-  ]) {
-    const row = el('div', '', 'docrow');
-    const input = el('input');
-    const title = el('span', label);
-    input.type = 'file';
-    input.accept = 'application/pdf';
-    input.setAttribute('aria-label', 'Attach ' + label + ' PDF');
-
-    function showLink(fileName) {
-      const slotKey = r.id + ':' + key;
-      const a = el('a', 'Download PDF (' + (fileName || key + '.pdf') + ') ↓', 'textlink');
-      a.href = attachedBlobUrls[slotKey] || '#';
-      a.download = fileName || key + '.pdf';
-      const extract = el('button', 'Extract & audit text', 'outline');
-      extract.style.padding = '8px 12px';
-      extract.style.fontSize = '12px';
-      extract.onclick = () => {
-        let existingDetails = row.querySelector('details');
-        if (existingDetails) existingDetails.remove();
-        const panel = el('details');
-        panel.open = true;
-        panel.style.width = '100%';
-        const summaryText =
-          'Azure AI Document Intelligence OCR · ' +
-          label +
-          ' (' +
-          (r.formM || r.bl || r.id) +
-          ')';
-        const bodyText =
-          'Cargo: ' +
-          r.cargo +
-          '\nPort: ' +
-          r.port +
-          '\nPacking List Gross: ' +
-          kg(r.packing) +
-          '\nBill of Lading Gross: ' +
-          kg(r.bill) +
-          '\nTariff Check: ' +
-          (r.declared || 'Not supplied') +
-          ' → ' +
-          (r.verified || 'Verified');
-        panel.append(
-          el('summary', 'Extracted evidence'),
-          el('p', summaryText, 'meta'),
-          el('pre', bodyText)
-        );
-        row.append(panel);
-      };
-      title.replaceChildren(label + ' · ', a, ' ', extract);
-    }
-
-    if (r.files[key]) {
-      showLink(r.files[key]);
-    }
-
-    input.onchange = () => {
-      const file = input.files[0];
-      if (!file) return;
-      if (file.size > 8 * 1024 * 1024) {
-        byId('message').textContent = 'PDFs must be 8 MB or smaller.';
-        input.value = '';
-        return;
-      }
-      const slotKey = r.id + ':' + key;
-      if (attachedBlobUrls[slotKey]) URL.revokeObjectURL(attachedBlobUrls[slotKey]);
-      attachedBlobUrls[slotKey] = URL.createObjectURL(file);
-      r.files[key] = file.name;
-      saveWorkspaceRecords();
-      showLink(file.name);
-      byId('message').textContent = label + ' PDF attached to ' + r.id + '.';
-      input.value = '';
+  function setView(viewName) {
+    activeView = viewName;
+    const titles = {
+      overview: ['Pre-arrival overview', 'Overview'],
+      queue: ['Document comparison', 'Shipment queue'],
+      audit: ['Multimodal Vision AI', 'New AI audit'],
+      compliance: ['ECOWAS CET & Permits', 'Tariff & permits']
     };
+    const [kicker, title] = titles[viewName] || titles.overview;
+    byId('topKicker').textContent = isDemo ? 'Sample workspace · ' + kicker : kicker;
+    byId('topTitle').textContent = title;
 
-    row.append(title, input);
-    host.append(row);
-  }
-}
-
-function openNewShipmentModal() {
-  byId('formError').textContent = '';
-  byId('formbox').showModal();
-}
-
-function render() {
-  const q = byId('search').value.trim().toLowerCase();
-  const visible = records.filter(
-    r =>
-      [r.id, r.cargo, r.port, r.importer, r.formM, r.bl].join(' ').toLowerCase().includes(q) &&
-      (byId('filter').value === 'All shipments' || byId('filter').value === state(r))
-  );
-  const r = visible.find(x => x.id === selected) || visible[0];
-  selected = r?.id;
-
-  byId('totals').replaceChildren();
-  const totalExposure = records.reduce((sum, item) => sum + (item.reviewed ? 0 : exposure(item)), 0);
-  for (const [label, value] of [
-    ['Shipments', records.length],
-    ['Need review', records.filter(x => state(x) === 'Needs review').length],
-    ['Reviewed', records.filter(x => x.reviewed).length],
-    ['Open exposure', usd(totalExposure)]
-  ]) {
-    const item = el('span');
-    item.append(el('strong', String(value)), label);
-    byId('totals').append(item);
+    document.querySelectorAll('.ws-view').forEach((sec) => {
+      sec.hidden = sec.id !== 'view-' + viewName;
+    });
+    document.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.setAttribute('aria-current', btn.dataset.view === viewName ? 'page' : 'false');
+    });
+    renderAll();
   }
 
-  byId('rows').replaceChildren();
-  if (!visible.length && !records.length) {
-    const emptyNote = el('p', 'No shipments added yet.', 'meta');
-    emptyNote.style.padding = '16px 0';
-    byId('rows').append(emptyNote);
-  }
-  for (const row of visible) {
-    const btn = el('button', row.cargo, 'record');
-    btn.setAttribute('aria-pressed', String(row.id === selected));
-    btn.append(
-      el('small', row.id + ' · ' + row.port),
-      el('small', (row.importer ? row.importer + ' · ' : '') + state(row))
-    );
-    btn.onclick = () => {
-      selected = row.id;
-      render();
-      if (matchMedia('(max-width:780px)').matches) byId('detail').scrollIntoView();
-    };
-    byId('rows').append(btn);
-  }
-
-  const detail = byId('detail');
-  detail.replaceChildren();
-  if (!r) {
-    const card = el('div', '', 'empty-workspace-card');
-    card.append(
-      el('p', 'Workspace ready · ' + workspace, 'kicker'),
-      el('h2', records.length ? 'No matching shipments' : 'Open your first shipment'),
-      el(
-        'p',
-        records.length
-          ? 'Change the search query or status filter on the left to view your consignments.'
-          : 'Your private clearing desk is empty. Click New shipment + to compare packing list and bill of lading gross weights, ten-digit ECOWAS CET tariff codes, and duty exposure.'
-      )
-    );
-    if (!records.length && !caseFile) {
-      const startBtn = el('button', 'New shipment +');
-      startBtn.onclick = openNewShipmentModal;
-      card.append(startBtn);
-    }
-    detail.append(card);
-    return;
-  }
-
-  detail.append(
-    el('p', r.id + ' / ' + r.port, 'kicker'),
-    el('h2', r.cargo),
-    el('p', state(r), state(r) === 'Needs review' ? 'flag' : 'meta')
-  );
-
-  const evidence = el('div', '', 'evidence');
-  for (const [name, value] of [
-    ['Packing list gross weight', r.packing],
-    ['Bill of lading gross weight', r.bill]
-  ]) {
-    const item = el('div', name);
-    item.append(el('strong', kg(value)));
-    evidence.append(item);
-  }
-
-  detail.append(
-    evidence,
-    el('h3', r.packing === r.bill ? 'Gross weights match' : kg(Math.abs(r.packing - r.bill)) + ' to reconcile')
-  );
-
-  const ledger = el('dl', '', 'ledger');
-  for (const [label, value] of pairs(r)) {
-    const line = el('div');
-    line.append(el('dt', label), el('dd', value || 'Not supplied'));
-    ledger.append(line);
-  }
-  detail.append(ledger);
-
-  if (!caseFile) {
-    const attachments = el('details');
-    attachments.append(el('summary', 'Source documents · PDF'));
-    detail.append(attachments);
-    attachPanel(r, attachments);
-  }
-
-  const label = el('label', 'Review note');
-  const note = el('textarea');
-  note.maxLength = 2000;
-  note.rows = 2;
-  note.placeholder = 'Record Form M amendment reference, SONCAP/NAFDAC permit note, or clearing officer sign-off...';
-  note.value = r.note || '';
-  label.append(note);
-  detail.append(label);
-
-  const actions = el('div', '', 'actions');
-  const save = el('button', 'Save note', 'outline');
-  const review = el('button', r.reviewed ? 'Reopen review' : 'Mark reviewed ✓');
-  const download = el('button', 'Export audit sheet ↓', 'outline');
-
-  function update(change) {
-    Object.assign(r, change);
-    saveWorkspaceRecords();
-    render();
-    byId('message').textContent = caseFile ? 'Case file updated for this visit.' : 'Review saved to your workspace.';
-  }
-
-  save.onclick = () => update({ note: note.value });
-  review.onclick = () => update({ note: note.value, reviewed: !r.reviewed });
-  download.onclick = () => exportSheet({ ...r, note: note.value });
-
-  actions.append(review, save, download);
-  detail.append(actions);
-}
-
-byId('search').oninput = render;
-byId('filter').onchange = render;
-byId('new').onclick = openNewShipmentModal;
-byId('cancel').onclick = () => byId('formbox').close();
-
-const prefillBtn = byId('prefillBtn');
-if (prefillBtn) {
-  prefillBtn.onclick = () => {
-    const form = byId('shipmentForm');
-    const data = samplePrefills[prefillIndex % samplePrefills.length];
-    prefillIndex++;
-    for (const [k, v] of Object.entries(data)) {
-      if (form.elements[k]) form.elements[k].value = v;
-    }
-    const details = form.querySelector('details');
-    if (details) details.open = true;
-  };
-}
-
-byId('logout').onclick = () => {
-  try {
-    sessionStorage.removeItem('clearport.active');
-  } catch {}
-  location.assign('login.html');
-};
-
-byId('shipmentForm').onsubmit = event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  try {
-    const r = validateInput(Object.fromEntries(new FormData(form)));
-    r.id = 'CP-' + Math.floor(8860 + Math.random() * 890);
-    records.unshift(r);
-    selected = r.id;
-    saveWorkspaceRecords();
-    byId('search').value = '';
-    byId('filter').selectedIndex = 0;
-    form.reset();
-    byId('formError').textContent = '';
-    byId('formbox').close();
-    render();
-    byId('message').textContent = 'Shipment ' + r.id + ' added to your workspace.';
-  } catch (e) {
-    byId('formError').textContent = e.message;
-  }
-};
-
-function init() {
-  if (caseFile) {
-    // Public Case File Mode (Not logged in, or explicitly viewing ?case=...)
-    // Do NOT show 'New shipment +' or 'Sign out'
-    byId('new').hidden = true;
-    byId('logout').hidden = true;
-    byId('publicCreateCta').hidden = false;
-    if (workspace) {
-      // If they happen to have an active workspace session while viewing public case files, let them jump back to their desk
-      byId('navSignIn').textContent = 'My desk (' + workspace + ')';
-      byId('navSignIn').href = 'dashboard.html';
-    }
-    byId('deskKicker').textContent = 'Public case file · Annotated specimen';
-    records = [
-      exhibit,
-      {
-        ...exhibit,
-        id: 'CP-8841',
-        cargo: 'Bottling equipment',
-        port: 'Apapa',
-        importer: 'GMT Nigeria Limited',
-        rc: '333700',
-        formM: 'MF20260049182',
-        bl: 'MAEU94810244',
-        packing: 14280,
-        bill: 14280,
-        declared: '8479.89.00.00',
-        verified: '8422.30.00.00',
-        before: 20,
-        after: 5,
-        cif: 148500,
-        fob: 139000,
-        permit: 'SONCAP · PC-2026-88219'
-      },
-      {
-        ...exhibit,
-        id: 'CP-8854',
-        cargo: 'Pharmaceutical ingredients',
-        port: 'MMIA Lagos',
-        importer: 'Red Star Express Plc',
-        rc: '200303',
-        formM: 'MF20260053011',
-        bl: 'AWB-020-88419204',
-        packing: 3420,
-        bill: 3480,
-        declared: '3912.90.00.00',
-        verified: '3912.90.00.00',
-        before: 5,
-        after: 5,
-        cif: 94200,
-        fob: 88000,
-        permit: 'NAFDAC · NP-2026-4412'
-      },
-      {
-        ...exhibit,
-        id: 'CP-8837',
-        cargo: 'Centrifugal pumps',
-        port: 'Onne',
-        importer: 'Fortune Global Shipping and Logistics Limited',
-        rc: '662247',
-        formM: 'MF20260047810',
-        bl: 'CMAU55190281',
-        packing: 42800,
-        bill: 42800,
-        declared: '8413.70.00.00',
-        verified: '8413.70.00.00',
-        before: 5,
-        after: 5,
-        days: 0,
-        cif: 310400,
-        fob: 305000,
-        permit: 'SONCAP · PC-2026-88370'
-      }
+  function exportAuditTxt(r) {
+    const state = B.computeState(r);
+    const diff = Math.abs((r.bill_kg || 0) - (r.packing_kg || 0));
+    const lines = [
+      'CLEARPORT — PAAR & CARGO AUDIT SHEET',
+      '====================================',
+      `Case Reference:   ${r.id}`,
+      `Status:           ${state}`,
+      `Mode:             ${isDemo ? 'Illustrative sample consignment' : 'Private clearing desk record'}`,
+      '',
+      `Cargo:            ${r.cargo}`,
+      `Port / Terminal:  ${r.port}`,
+      `Importer:         ${r.importer || 'Not supplied'}`,
+      `Form M:           ${r.form_m || 'Not supplied'}`,
+      `Bill of Lading:   ${r.bl_number || 'Not supplied'}`,
+      '',
+      `Packing List:     ${fmtKg(r.packing_kg)}`,
+      `Bill of Lading:   ${fmtKg(r.bill_kg)}`,
+      `Weight Variance:  ${fmtKg(diff)}`,
+      '',
+      `Declared HS Code: ${r.declared_hs || 'Not supplied'} (${r.duty_before || 0}%)`,
+      `Reviewed HS Code: ${r.verified_hs || 'Not supplied'} (${r.duty_after || 0}%)`,
+      `FOB / CIF Value:  ${fmtUsd(r.fob_usd)} / ${fmtUsd(r.cif_usd)}`,
+      `Permit Status:    ${r.permit || 'Not supplied'}`,
+      '',
+      `Duty Difference:  ${fmtUsd(B.computeDutyDiff(r))}`,
+      `Demurrage Risk:   ${fmtUsd(B.computeDemurrage(r))} (${r.delay_days || 0} days × ${fmtUsd(r.daily_demurrage)})`,
+      `Total Exposure:   ${fmtUsd(B.computeExposure(r))}`,
+      '',
+      `Reviewer Note:    ${r.note || 'None'}`,
+      '',
+      'Prepared with Clearport Pre-Arrival Audit Workspace. Confirm final classifications with an authorised customs officer before filing.'
     ];
-    selected = params.get('case') || params.get('shipment') || 'CP-8849';
-  } else {
-    // Authenticated User Workspace Mode (Logged in)
-    byId('deskKicker').textContent = 'Active workspace · ' + workspace;
-    byId('navSignIn').hidden = true;
-    byId('navGetStarted').hidden = true;
-    byId('logout').hidden = false;
-    byId('publicCreateCta').hidden = true;
-    byId('new').hidden = false;
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${r.id}-PAAR-audit-sheet.txt`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`Exported ${r.id} audit sheet.`);
+  }
+
+  function exportLedgerCsv() {
+    if (!records.length) {
+      toast('No shipments to export yet.');
+      return;
+    }
+    const headers = ['Case ID', 'Cargo', 'Importer', 'Port', 'Form M', 'B/L', 'Packing kg', 'B/L kg', 'Weight Diff kg', 'Declared HS', 'Reviewed HS', 'CIF USD', 'Est Exposure USD', 'Permit', 'Status'];
+    const rows = records.map((r) => [
+      r.id, r.cargo, r.importer, r.port, r.form_m, r.bl_number,
+      r.packing_kg, r.bill_kg, Math.abs(r.bill_kg - r.packing_kg),
+      r.declared_hs, r.verified_hs, r.cif_usd, Math.round(B.computeExposure(r)),
+      r.permit, B.computeState(r)
+    ].map((cell) => `"${String(cell ?? '').replaceAll('"', '""')}"`).join(','));
+
+    const csv = [headers.join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `clearport-shipments-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Downloaded clearing ledger CSV.');
+  }
+
+  function renderBadges() {
+    const needReview = records.filter((r) => B.computeState(r) === 'Needs review').length;
+    byId('badgeTotal').textContent = String(records.length);
+    byId('badgeReview').textContent = String(needReview);
+    byId('badgeCompliance').textContent = String(records.length);
+  }
+
+  function renderOverview() {
+    const needReview = records.filter((r) => B.computeState(r) === 'Needs review').length;
+    const cleared = records.filter((r) => B.computeState(r) !== 'Needs review').length;
+    const totalExposure = records.reduce((sum, r) => sum + B.computeExposure(r), 0);
+
+    const kpiGrid = byId('kpiGrid');
+    kpiGrid.replaceChildren();
+    const cards = [
+      { label: 'Consignments', value: String(records.length), sub: records.length ? 'Tracked in this desk' : 'Ready for first upload', cls: '' },
+      { label: 'Need review', value: String(needReview), sub: 'Weight, HS or permit flags', cls: needReview ? 'kpi-alert' : '' },
+      { label: 'Est. exposure', value: fmtUsd(totalExposure), sub: 'Duty diff + demurrage risk', cls: totalExposure > 0 ? 'kpi-alert' : '' },
+      { label: 'Ready for filing', value: String(cleared), sub: 'Reviewed or fully matched', cls: cleared ? 'kpi-ok' : '' }
+    ];
+    cards.forEach((c) => {
+      const card = el('div', '', 'kpi-card ' + c.cls);
+      card.append(el('p', c.label, 'kicker'), el('strong', c.value), el('small', c.sub));
+      kpiGrid.append(card);
+    });
+
+    const isEmpty = records.length === 0;
+    byId('overviewEmpty').hidden = !isEmpty;
+    byId('overviewData').hidden = isEmpty;
+    if (isEmpty) return;
+
+    // Bar Chart
+    const chart = byId('exposureChart');
+    chart.replaceChildren();
+    const maxExp = Math.max(1, ...records.map((r) => B.computeExposure(r)));
+    records.slice(0, 6).forEach((r) => {
+      const exp = B.computeExposure(r);
+      const pct = Math.max(4, Math.round((exp / maxExp) * 100));
+      const row = el('div', '', 'bar-row');
+      const label = el('span', `${r.id} · ${r.cargo}`, 'bar-label');
+      const track = el('div', '', 'bar-track');
+      const fill = el('div', '', 'bar-fill ' + (B.computeState(r) === 'Needs review' ? 'alert' : 'ok'));
+      fill.style.width = pct + '%';
+      track.append(fill);
+      const val = el('span', fmtUsd(exp), 'bar-val');
+      row.append(label, track, val);
+      chart.append(row);
+    });
+
+    // Breakdown
+    const weightFlags = records.filter((r) => Math.abs((r.bill_kg || 0) - (r.packing_kg || 0)) > 0.01).length;
+    const hsFlags = records.filter((r) => (r.declared_hs || '').replaceAll('.', '') !== (r.verified_hs || '').replaceAll('.', '')).length;
+    const permitFlags = records.filter((r) => /pending|missing|required/i.test(r.permit || '')).length;
+    const breakdown = byId('breakdownList');
+    breakdown.replaceChildren();
+    [
+      ['Gross weight mismatches', weightFlags],
+      ['ECOWAS CET HS reclassifications', hsFlags],
+      ['Pending SONCAP / NAFDAC permits', permitFlags],
+      ['Cleared / matched files', cleared]
+    ].forEach(([lbl, count]) => {
+      const item = el('div', '', 'breakdown-item');
+      item.append(el('span', lbl), el('strong', String(count)));
+      breakdown.append(item);
+    });
+
+    // Overview Table
+    const tbody = byId('overviewTableBody');
+    tbody.replaceChildren();
+    records.forEach((r) => {
+      const state = B.computeState(r);
+      const diff = Math.abs((r.bill_kg || 0) - (r.packing_kg || 0));
+      const tr = document.createElement('tr');
+      tr.onclick = () => {
+        selectedId = r.id;
+        setView('queue');
+      };
+
+      const tdId = el('td');
+      tdId.append(el('span', r.id));
+      tdId.style.fontFamily = 'var(--mono)';
+      tdId.style.fontWeight = '600';
+
+      const tdCargo = el('td');
+      tdCargo.append(el('strong', r.cargo));
+      const sub = el('div', r.importer || 'Unassigned consignee');
+      sub.style.fontSize = '12px';
+      sub.style.color = 'var(--ink-muted)';
+      tdCargo.append(sub);
+
+      const tdPort = el('td', r.port);
+      const tdDiff = el('td', diff > 0.01 ? '+' + fmtKg(diff) : 'Matched');
+      tdDiff.style.fontFamily = 'var(--mono)';
+      tdDiff.style.color = diff > 0.01 ? 'var(--accent)' : 'var(--ok)';
+
+      const tdExp = el('td', fmtUsd(B.computeExposure(r)));
+      tdExp.style.fontFamily = 'var(--mono)';
+
+      const tdStatus = el('td');
+      tdStatus.append(el('span', state, badgeClass(state)));
+
+      tr.append(tdId, tdCargo, tdPort, tdDiff, tdExp, tdStatus);
+      tbody.append(tr);
+    });
+  }
+
+  function renderQueue() {
+    const q = (byId('queueSearch').value || '').trim().toLowerCase();
+    const filterVal = byId('queueFilter').value;
+
+    const visible = records.filter((r) => {
+      const hay = [r.id, r.cargo, r.port, r.importer, r.form_m, r.bl_number].join(' ').toLowerCase();
+      const matchSearch = !q || hay.includes(q);
+      const matchFilter = filterVal === 'ALL' || B.computeState(r) === filterVal;
+      return matchSearch && matchFilter;
+    });
+
+    const current = visible.find((x) => x.id === selectedId) || visible[0] || null;
+    selectedId = current?.id || null;
+
+    const list = byId('queueRows');
+    list.replaceChildren();
+    if (!visible.length) {
+      const p = el('p', records.length ? 'No consignments match your search.' : 'No consignments yet. Add your first audit.');
+      p.style.fontSize = '13.5px';
+      p.style.color = 'var(--ink-muted)';
+      list.append(p);
+    } else {
+      visible.forEach((row) => {
+        const st = B.computeState(row);
+        const btn = el('button', '', 'record-btn');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(row.id === selectedId));
+        btn.append(el('strong', row.cargo));
+        const meta = el('small');
+        meta.append(el('span', `${row.id} · ${row.port}`), el('span', st));
+        btn.append(meta);
+        btn.onclick = () => {
+          selectedId = row.id;
+          renderQueue();
+          if (matchMedia('(max-width: 1100px)').matches) {
+            byId('inspectorPanel').scrollIntoView({ behavior: 'smooth' });
+          }
+        };
+        list.append(btn);
+      });
+    }
+
+    const panel = byId('inspectorPanel');
+    panel.replaceChildren();
+    if (!current) {
+      const box = el('div', '', 'empty-state');
+      box.style.border = '0';
+      box.style.padding = '36px 12px';
+      box.append(
+        el('p', 'Audit inspector', 'kicker'),
+        el('h2', records.length ? 'No matching shipment' : 'No shipment selected'),
+        el('p', records.length ? 'Adjust your filter to inspect another consignment.' : 'Scan a commercial invoice or add your first consignment to begin pre-arrival verification.')
+      );
+      const btn = el('button', 'New AI audit +', 'btn-primary');
+      btn.type = 'button';
+      btn.onclick = () => setView('audit');
+      box.append(btn);
+      panel.append(box);
+      return;
+    }
+
+    const st = B.computeState(current);
+    const diff = Math.abs((current.bill_kg || 0) - (current.packing_kg || 0));
+
+    const head = el('div', '', 'paper-head');
+    const headLeft = el('div');
+    headLeft.append(
+      el('p', `${current.id} · ${current.port}`, 'kicker'),
+      el('h2', current.cargo)
+    );
+    head.append(headLeft, el('span', st, badgeClass(st)));
+    panel.append(head);
+
+    // 3-card weight evidence strip
+    const ev = el('div', '', 'evidence-grid');
+    const ev1 = el('div'); ev1.append(el('span', 'Packing list gross'), el('strong', fmtKg(current.packing_kg)));
+    const ev2 = el('div'); ev2.append(el('span', 'Bill of lading gross'), el('strong', fmtKg(current.bill_kg)));
+    const ev3 = el('div', '', diff > 0.01 ? 'delta-alert' : 'delta-ok');
+    ev3.append(el('span', 'Weight variance'), el('strong', diff > 0.01 ? '+' + fmtKg(diff) : '0 kg · Matched'));
+    ev.append(ev1, ev2, ev3);
+    panel.append(ev);
+
+    // Customs Ledger
+    const ledger = el('dl', '', 'ledger');
+    const rows = [
+      ['Importer / Consignee', current.importer || 'Not supplied'],
+      ['Form M reference', current.form_m || 'Not supplied'],
+      ['Bill of lading / AWB', current.bl_number || 'Not supplied'],
+      ['FOB / CIF value', `${fmtUsd(current.fob_usd)} / ${fmtUsd(current.cif_usd)}`],
+      ['Declared 10-digit HS', current.declared_hs ? `${current.declared_hs} · ${current.duty_before || 0}% duty` : 'Not supplied'],
+      ['Reviewed 10-digit HS', current.verified_hs ? `${current.verified_hs} · ${current.duty_after || 0}% duty` : 'Not supplied'],
+      ['Permit / regulatory check', current.permit || 'Not supplied'],
+      ['Potential duty difference', fmtUsd(B.computeDutyDiff(current))],
+      ['Demurrage exposure', `${fmtUsd(B.computeDemurrage(current))} (${current.delay_days || 0} days × ${fmtUsd(current.daily_demurrage)})`],
+      ['Total estimated exposure', fmtUsd(B.computeExposure(current))]
+    ];
+    rows.forEach(([k, v]) => {
+      const div = el('div');
+      div.append(el('dt', k), el('dd', v));
+      ledger.append(div);
+    });
+    panel.append(ledger);
+
+    // Reviewer Notes
+    const noteLabel = el('label', 'Reviewer sign-off note', 'field-label');
+    noteLabel.style.marginTop = '22px';
+    const textarea = document.createElement('textarea');
+    textarea.rows = 3;
+    textarea.maxLength = 2000;
+    textarea.value = current.note || '';
+    noteLabel.append(textarea);
+    panel.append(noteLabel);
+
+    // Action Buttons
+    const actions = el('div', '', 'ws-actions');
+    const toggleReview = el('button', current.reviewed ? 'Reopen review' : 'Mark reviewed', 'btn-primary');
+    toggleReview.type = 'button';
+    const saveNote = el('button', 'Save note', 'outline');
+    saveNote.type = 'button';
+    const printBtn = el('button', 'Print PAAR sheet', 'outline');
+    printBtn.type = 'button';
+    const exportBtn = el('button', 'Export TXT ↓', 'outline');
+    exportBtn.type = 'button';
+
+    async function persistPatch(patch, msg) {
+      toggleReview.disabled = saveNote.disabled = true;
+      try {
+        await B.updateShipment(session, isDemo, current.id, patch);
+        Object.assign(current, patch);
+        renderAll();
+        toast(isDemo ? msg + ' (session preview)' : msg);
+      } catch (err) {
+        toast(err.message);
+      } finally {
+        toggleReview.disabled = saveNote.disabled = false;
+      }
+    }
+
+    toggleReview.onclick = () => persistPatch({ note: textarea.value, reviewed: !current.reviewed }, current.reviewed ? 'Reopened shipment review.' : 'Consignment marked reviewed.');
+    saveNote.onclick = () => persistPatch({ note: textarea.value }, 'Reviewer note saved.');
+    printBtn.onclick = () => window.print();
+    exportBtn.onclick = () => exportAuditTxt({ ...current, note: textarea.value });
+
+    actions.append(toggleReview, saveNote, printBtn, exportBtn);
+
+    if (!isDemo) {
+      const delBtn = el('button', 'Delete', 'outline');
+      delBtn.type = 'button';
+      delBtn.style.color = 'var(--accent)';
+      delBtn.onclick = async () => {
+        if (!confirm(`Delete shipment ${current.id}?`)) return;
+        await B.deleteShipment(session, isDemo, current.id);
+        records = records.filter((x) => x.id !== current.id);
+        selectedId = records[0]?.id || null;
+        renderAll();
+        toast(`Deleted ${current.id}.`);
+      };
+      actions.append(delBtn);
+    }
+
+    panel.append(actions);
+  }
+
+  function renderCompliance() {
+    const wrap = byId('complianceWrap');
+    wrap.replaceChildren();
+    if (!records.length) {
+      wrap.append(el('p', 'No shipments recorded yet. Run an AI document audit to populate your ECOWAS CET & permit register.'));
+      return;
+    }
+
+    const tableWrap = el('div', '', 'table-wrap');
+    const table = el('table', '', 'ws-table');
+    const thead = document.createElement('thead');
+    const hr = document.createElement('tr');
+    ['Case', 'Cargo', 'Declared HS', 'Reviewed HS', 'Duty Diff', 'Permit / Certificate'].forEach((h) => hr.append(el('th', h)));
+    thead.append(hr);
+
+    const tbody = document.createElement('tbody');
+    records.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.onclick = () => { selectedId = r.id; setView('queue'); };
+      const hsMismatch = (r.declared_hs || '').replaceAll('.', '') !== (r.verified_hs || '').replaceAll('.', '');
+
+      const c1 = el('td', r.id); c1.style.fontFamily = 'var(--mono)'; c1.style.fontWeight = '600';
+      const c2 = el('td', r.cargo);
+      const c3 = el('td', r.declared_hs ? `${r.declared_hs} (${r.duty_before}%)` : '—'); c3.style.fontFamily = 'var(--mono)';
+      const c4 = el('td', r.verified_hs ? `${r.verified_hs} (${r.duty_after}%)` : '—'); c4.style.fontFamily = 'var(--mono)';
+      if (hsMismatch) c4.style.color = 'var(--ok)';
+      const c5 = el('td', fmtUsd(B.computeDutyDiff(r))); c5.style.fontFamily = 'var(--mono)';
+      const c6 = el('td', r.permit || 'Not supplied');
+
+      tr.append(c1, c2, c3, c4, c5, c6);
+      tbody.append(tr);
+    });
+
+    table.append(thead, tbody);
+    tableWrap.append(table);
+    wrap.append(tableWrap);
+  }
+
+  function renderAll() {
+    renderBadges();
+    renderOverview();
+    renderQueue();
+    renderCompliance();
+  }
+
+  // Event Bindings
+  document.querySelectorAll('[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => setView(btn.dataset.view));
+  });
+  byId('quickNewBtn').onclick = () => setView('audit');
+  byId('emptyStartAuditBtn').onclick = () => setView('audit');
+  byId('viewAllQueueBtn').onclick = () => setView('queue');
+  byId('exportCsvBtn').onclick = exportLedgerCsv;
+  byId('complianceCsvBtn').onclick = exportLedgerCsv;
+  byId('queueSearch').oninput = renderQueue;
+  byId('queueFilter').onchange = renderQueue;
+
+  byId('signOutBtn').onclick = async () => {
+    await B.signOut();
+    location.assign('login.html');
+  };
+
+  // Drag-and-Drop AI Scanner
+  const dropzone = byId('dropzone');
+  const fileInput = byId('docFileInput');
+  const fileLabel = byId('selectedFileLabel');
+
+  function setAttachedFile(file) {
+    if (!file) return;
+    if (file.size > 6 * 1024 * 1024) {
+      toast('File must be 6 MB or smaller.');
+      return;
+    }
+    attachedFile = file;
+    fileLabel.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+  }
+
+  dropzone.onclick = () => fileInput.click();
+  dropzone.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } };
+  dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add('drag'); };
+  dropzone.ondragleave = () => dropzone.classList.remove('drag');
+  dropzone.ondrop = (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('drag');
+    setAttachedFile(e.dataTransfer.files[0]);
+  };
+  fileInput.onchange = () => setAttachedFile(fileInput.files[0]);
+
+  byId('runAiScanBtn').onclick = async () => {
+    const btn = byId('runAiScanBtn');
+    const noteText = byId('aiTextNote').value.trim();
+    if (!attachedFile && !noteText) {
+      toast('Attach a cargo document or enter clearing notes to extract.');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Analyzing document...';
+    const box = byId('aiResultBox');
+    box.hidden = true;
 
     try {
-      const saved = JSON.parse(localStorage.getItem(getStorageKey()));
-      records = Array.isArray(saved) ? saved : [];
-    } catch {
-      records = [];
-    }
-    selected = records[0]?.id;
-  }
-  render();
-}
+      const result = await B.analyzeDocument({ file: attachedFile, textNote: noteText });
+      const data = result.extracted || {};
+      const form = byId('shipmentForm');
+      const map = ['cargo', 'port', 'importer', 'form_m', 'bl_number', 'packing_kg', 'bill_kg', 'declared_hs', 'verified_hs', 'fob_usd', 'cif_usd', 'duty_before', 'duty_after', 'delay_days', 'daily_demurrage', 'permit'];
+      map.forEach((key) => {
+        if (data[key] !== undefined && data[key] !== null && form.elements[key]) {
+          form.elements[key].value = data[key];
+        }
+      });
+      if (data.summary && form.elements.note) {
+        form.elements.note.value = data.summary;
+      }
 
-init();
+      const modeLabel = result.mode === 'live_ai' ? `Live Vision AI (${result.model})` : 'Instant Extraction Preview';
+      box.className = 'ai-result-box ' + (Math.abs((data.bill_kg || 0) - (data.packing_kg || 0)) > 0.01 ? 'flagged' : '');
+      box.replaceChildren(
+        el('p', modeLabel, 'kicker'),
+        el('p', data.summary || 'Fields extracted into the reconciliation form. Review and click Save & run audit.')
+      );
+      box.hidden = false;
+      toast('Extraction complete — review and save consignment.');
+    } catch (err) {
+      toast(err.message || 'Could not extract document.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Run AI extraction ↗';
+    }
+  };
+
+  // Manual / Extracted Consignment Submit
+  byId('shipmentForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const status = byId('shipmentFormStatus');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    status.textContent = '';
+    submitBtn.disabled = true;
+
+    try {
+      const raw = Object.fromEntries(new FormData(form));
+      const created = await B.createShipment(session, isDemo, raw);
+      records.unshift(created);
+      selectedId = created.id;
+      form.reset();
+      attachedFile = null;
+      fileLabel.textContent = 'No file attached';
+      byId('aiResultBox').hidden = true;
+      setView('queue');
+      toast(isDemo ? `Added ${created.id} to sample session.` : `Saved ${created.id} to your workspace.`);
+    } catch (err) {
+      status.textContent = err.message || 'Could not save shipment.';
+    } finally {
+      submitBtn.disabled = false;
+    }
+  };
+
+  // Initialize Synchronously for Fast First Paint
+  async function init() {
+    try {
+      session = await B.getSession();
+    } catch {
+      session = null;
+    }
+
+    if (!session && !forcedDemo) {
+      // Allow immediate exploration in sample mode rather than trapping reviewers on a blank screen
+      isDemo = true;
+    }
+
+    const railStatus = byId('railStatus');
+    const railStatusText = byId('railStatusText');
+    if (isDemo) {
+      byId('railDeskName').textContent = 'Illustrative Sample Desk';
+      byId('demoBanner').hidden = false;
+      railStatus.classList.add('demo');
+      railStatusText.textContent = 'Sample demo';
+      byId('createDeskLink').hidden = false;
+      byId('signOutBtn').hidden = true;
+    } else {
+      byId('railDeskName').textContent = `${session.user.company} · ${session.user.email}`;
+      byId('demoBanner').hidden = true;
+      railStatus.classList.remove('demo');
+      railStatusText.textContent = 'Workspace active';
+      byId('createDeskLink').hidden = true;
+      byId('signOutBtn').hidden = false;
+    }
+
+    try {
+      records = await B.listShipments(session, isDemo);
+    } catch (err) {
+      records = [];
+      toast(err.message);
+    }
+
+    setView(activeView);
+  }
+
+  init();
+})();
