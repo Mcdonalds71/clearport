@@ -2260,6 +2260,39 @@ h2 i,
   color: #5b625d;
 }
 
+.button,
+button,
+.navcta {
+  gap: 8px !important;
+}
+
+.cta-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -2px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.button:hover .cta-icon.arrow-ne,
+button:hover .cta-icon.arrow-ne,
+.navcta:hover .cta-icon.arrow-ne,
+.textlink:hover .cta-icon.arrow-ne {
+  transform: translate(2px, -2px);
+}
+
+.button:hover .cta-icon.arrow-dn,
+button:hover .cta-icon.arrow-dn {
+  transform: translateY(2px);
+}
+
+.textlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
 /* Uniform Equal-Height Leadership Cards (Exact 3-Line Descriptions) */
 .leaders-grid {
   align-items: stretch;

@@ -442,7 +442,8 @@ function render() {
   const save = el('button', 'Save note', 'outline');
   const review = el('button', r.reviewed ? 'Reopen review' : 'Mark reviewed ✓');
   const printBtn = el('button', 'Print PAAR sheet', 'outline');
-  const download = el('button', 'Export audit sheet ↓', 'outline');
+  const download = el('button', 'Export audit sheet', 'outline');
+  download.innerHTML = 'Export audit sheet <svg class="cta-icon arrow-dn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13"/><path d="M6 12l6 6 6-6"/><path d="M5 20h14"/></svg>';
 
   function update(change) {
     Object.assign(r, change);
